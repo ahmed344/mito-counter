@@ -236,8 +236,10 @@ cython_debug/
 .cursorindexingignore
 .cursor
 
-# Claude
+# Agents
 CLAUDE.md
+.claude/
+AGENTS.md
 
 # Marimo
 marimo/_static/
