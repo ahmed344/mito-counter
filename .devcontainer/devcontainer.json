@@ -1,22 +1,24 @@
 {
-	"name": "mito-counter",
-	"build": {
-        "dockerfile": "Dockerfile"
+    "name": "mito-counter",
+    "build": {
+        "dockerfile": "Dockerfile",
+        "target": "development"
     },
-    
+    "remoteUser": "vscode",
+    "updateRemoteUserUID": true,
     "runArgs": [
-        "--gpus", "all",
+        "--gpus",
+        "all",
         "--shm-size=32g",
-        "-v", "/tmp/.X11-unix:/tmp/.X11-unix"
+        "-v",
+        "/tmp/.X11-unix:/tmp/.X11-unix"
     ],
-
     // New: This tells the container to use your specific display ID
     "containerEnv": {
         "DISPLAY": ":0"
     },
-
-	// Configure tool-specific properties.
-	"customizations": {
+    // Configure tool-specific properties.
+    "customizations": {
         // Configure the vscode.
         "vscode": {
             // Install the vscode extension.
@@ -28,9 +30,7 @@
                 "njpwerner.autodocstring"
             ]
         }
-        
     },
-
     // Mount the data directory in the container.
     "mounts": [
         "source=/home/ahmed/Data,target=/workspaces/mito-counter/data,type=bind,consistency=cached",

@@ -1,0 +1,16 @@
+# MitoNet v1, Conrad & Narayan, https://doi.org/10.5281/zenodo.6861565
+# The sample command supplies the image and the checksum-verified weights.
+paths:
+  downsample_factor: 4.0
+  device: cuda
+norms:
+  mean: 0.57571
+  std: 0.12765
+engine_params:
+  thing_list: [1]
+  label_divisor: 0
+  stuff_area: 64
+  void_label: 0
+  nms_threshold: 0.1
+  nms_kernel: 7
+  confidence_thr: 0.5

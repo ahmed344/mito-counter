@@ -1,4 +1,4 @@
-"""Generate DMD_1X Bayesian diagnostics, PPCs, and image-level superplots."""
+"""Generate DMD_1X muscle-contrast Bayesian diagnostics and superplots."""
 
 from __future__ import annotations
 
@@ -13,18 +13,15 @@ import arviz as az
 import pandas as pd
 
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parents[2]
 C3_DIR = REPO_ROOT / "c3"
-DMD_DIR = REPO_ROOT / "dmd"
-DMD_1X_DIR = Path(__file__).resolve().parent
+DMD_1X_DIR = REPO_ROOT / "dmd_1x"
 if str(C3_DIR) not in sys.path:
     sys.path.insert(0, str(C3_DIR))
-if str(DMD_DIR) not in sys.path:
-    sys.path.insert(1, str(DMD_DIR))
 if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(2, str(REPO_ROOT))
+    sys.path.insert(1, str(REPO_ROOT))
 
-from stats_utils import plot_super_beeswarm, plot_super_violin
+from dmd_1x.stats_utils import plot_super_beeswarm, plot_super_violin
 
 
 def load_module_from_path(module_name: str, path: Path) -> Any:
@@ -47,15 +44,18 @@ def load_module_from_path(module_name: str, path: Path) -> Any:
     return module
 
 
-c3_vis = load_module_from_path("c3_hierarchical_bayes_visualization_for_dmd_1x", C3_DIR / "hierarchical_bayes_visualization.py")
-dmd_1x_metrics = load_module_from_path(
-    "dmd_1x_hierarchical_bayes_metrics_for_visuals",
-    DMD_1X_DIR / "hierarchical_bayes_metrics.py",
+c3_vis = load_module_from_path(
+    "c3_hierarchical_bayes_visualization_for_dmd_1x_muscle",
+    C3_DIR / "hierarchical_bayes_visualization.py",
 )
-dmd_1x_config = dmd_1x_metrics.dmd_1x_config
+dmd_1x_muscle_metrics = load_module_from_path(
+    "dmd_1x_hierarchical_bayes_muscle_metrics_for_visuals",
+    DMD_1X_DIR / "hierarchical_bayes_muscle_metrics.py",
+)
+dmd_1x_config = dmd_1x_muscle_metrics.dmd_1x_config
 
-BAYES_SCRIPT_PATH = DMD_1X_DIR / "hierarchical_bayes_metrics.py"
-DEFAULT_HIERARCHICAL_BAYES_CONFIG_PATH = dmd_1x_metrics.DEFAULT_HIERARCHICAL_BAYES_CONFIG_PATH
+BAYES_SCRIPT_PATH = DMD_1X_DIR / "hierarchical_bayes_muscle_metrics.py"
+DEFAULT_HIERARCHICAL_BAYES_CONFIG_PATH = dmd_1x_muscle_metrics.DEFAULT_HIERARCHICAL_BAYES_CONFIG_PATH
 BAYES_FACTOR_ANNOTATION_MODE = "bayes_factor"
 EFFECT_SUMMARY_ANNOTATION_MODE = "effect_summary"
 DARK_MEDIAN_ANNOTATION_COLOR = "#08306b"
@@ -89,31 +89,31 @@ def short_compartment_label(compartment: str) -> str:
         str: ``SS``, ``IMF``, or the original label.
     """
 
-    if str(compartment) == dmd_1x_metrics.SS_LABEL:
+    if str(compartment) == dmd_1x_muscle_metrics.dmd_1x_metrics.SS_LABEL:
         return "SS"
-    if str(compartment) == dmd_1x_metrics.IMF_LABEL:
+    if str(compartment) == dmd_1x_muscle_metrics.dmd_1x_metrics.IMF_LABEL:
         return "IMF"
     return str(compartment)
 
 
-def comparison_label(muscle: str, compartment: str) -> str:
-    """Build a compact DMD_1X comparison label for plotting.
+def comparison_label(genotype: str, compartment: str) -> str:
+    """Build a compact genotype label for muscle-contrast plotting.
 
     Args:
-        muscle (str): Muscle label.
+        genotype (str): Genotype label.
         compartment (str): Compartment label.
 
     Returns:
-        str: Muscle-only label for pooled analyses, otherwise muscle-compartment label.
+        str: Genotype-only label for pooled analyses, otherwise genotype-compartment label.
     """
 
-    if str(compartment) == dmd_1x_metrics.ALL_COMPARTMENTS_LABEL:
-        return str(muscle)
-    return f"{muscle} | {short_compartment_label(compartment)}"
+    if str(compartment) == dmd_1x_muscle_metrics.ALL_COMPARTMENTS_LABEL:
+        return str(genotype)
+    return f"{genotype} | {short_compartment_label(compartment)}"
 
 
-def dmd_1x_fit_title(row: pd.Series) -> str:
-    """Build a DMD_1X figure title for one fit.
+def dmd_1x_muscle_fit_title(row: pd.Series) -> str:
+    """Build a DMD_1X muscle-contrast figure title for one fit.
 
     Args:
         row (pd.Series): Summary row describing one fit.
@@ -123,17 +123,17 @@ def dmd_1x_fit_title(row: pd.Series) -> str:
     """
 
     metric = str(row["metric"])
-    muscle = str(row["muscle"])
+    genotype = str(row["muscle"])
     compartment = str(row.get("compartment", ""))
     model_level = str(row.get("model_level", "instance"))
     scope = " image summary" if model_level == "image_summary" else " instances"
-    if compartment == dmd_1x_metrics.ALL_COMPARTMENTS_LABEL:
-        return f"{metric} - {muscle}{scope}"
-    return f"{metric} - {muscle} | {short_compartment_label(compartment)}{scope}"
+    if compartment == dmd_1x_muscle_metrics.ALL_COMPARTMENTS_LABEL:
+        return f"{metric} - {genotype}{scope}"
+    return f"{metric} - {genotype} | {short_compartment_label(compartment)}{scope}"
 
 
-def dmd_1x_posterior_plot_specs(row: pd.Series) -> list[tuple[str, str, str, str]]:
-    """Describe biology-facing posterior plots for DMD_1X fits.
+def dmd_1x_muscle_posterior_plot_specs(row: pd.Series) -> list[tuple[str, str, str, str]]:
+    """Describe biology-facing posterior plots for DMD_1X muscle-contrast fits.
 
     Args:
         row (pd.Series): Summary row describing one fit.
@@ -143,13 +143,13 @@ def dmd_1x_posterior_plot_specs(row: pd.Series) -> list[tuple[str, str, str, str
     """
 
     specs = [
-        ("delta_mean_response", "delta_mean_summary", "delta_mean", "DMD-WT delta in mean"),
-        ("delta_median_response", "delta_median_summary", "delta_median", "DMD-WT delta in median"),
+        ("delta_mean_response", "delta_mean_summary", "delta_mean", "TA-EOM delta in mean"),
+        ("delta_median_response", "delta_median_summary", "delta_median", "TA-EOM delta in median"),
         (
             "delta_image_variance_response",
             "delta_image_variance_summary",
             "delta_image_variance",
-            "DMD-WT delta in image variance",
+            "TA-EOM delta in image variance",
         ),
     ]
     if str(row.get("model_level", "instance")) != "image_summary":
@@ -158,14 +158,14 @@ def dmd_1x_posterior_plot_specs(row: pd.Series) -> list[tuple[str, str, str, str
                 "delta_mito_variance_response",
                 "delta_mito_variance_summary",
                 "delta_mito_variance",
-                "DMD-WT delta in mito variance",
+                "TA-EOM delta in mito variance",
             )
         )
     return specs
 
 
 def figure_filename_prefix(row: pd.Series) -> str:
-    """Build a flat filename prefix for one DMD_1X fit.
+    """Build a flat filename prefix for one DMD_1X muscle-contrast fit.
 
     Args:
         row (pd.Series): Summary row describing one fit.
@@ -175,7 +175,7 @@ def figure_filename_prefix(row: pd.Series) -> str:
     """
 
     return (
-        dmd_1x_metrics.fit_stem(
+        dmd_1x_muscle_metrics.dmd_1x_metrics.fit_stem(
             muscle=str(row["muscle"]),
             compartment=str(row["compartment"]),
             metric=str(row["metric"]),
@@ -185,13 +185,13 @@ def figure_filename_prefix(row: pd.Series) -> str:
 
 
 c3_vis.METRIC_UNITS.update(METRIC_UNITS)
-c3_vis.fit_title = dmd_1x_fit_title
-c3_vis.posterior_plot_specs = dmd_1x_posterior_plot_specs
+c3_vis.fit_title = dmd_1x_muscle_fit_title
+c3_vis.posterior_plot_specs = dmd_1x_muscle_posterior_plot_specs
 c3_vis.figure_filename_prefix = figure_filename_prefix
 
 
 def parse_args() -> argparse.Namespace:
-    """Parse command-line options for DMD_1X Bayesian visualization.
+    """Parse command-line options for DMD_1X muscle-contrast visualization.
 
     Args:
         None: Reads arguments from ``sys.argv``.
@@ -201,7 +201,7 @@ def parse_args() -> argparse.Namespace:
     """
 
     parser = argparse.ArgumentParser(
-        description="Generate DMD_1X Bayesian diagnostics and image-level superplots."
+        description="Generate DMD_1X Bayesian diagnostics and superplots for muscle contrasts."
     )
     parser.add_argument("--config", type=Path, default=DEFAULT_HIERARCHICAL_BAYES_CONFIG_PATH)
     return parser.parse_args()
@@ -221,7 +221,7 @@ def load_summary(path: Path) -> pd.DataFrame:
 
 
 def filter_summary_to_fit_configs(summary_df: pd.DataFrame, fit_configs: list[Any]) -> pd.DataFrame:
-    """Filter summary rows to configured repeated DMD_1X fits.
+    """Filter summary rows to configured repeated DMD_1X muscle-contrast fits.
 
     Args:
         summary_df (pd.DataFrame): Full summary table.
@@ -242,7 +242,7 @@ def filter_summary_to_fit_configs(summary_df: pd.DataFrame, fit_configs: list[An
 
 
 def resolve_trace_path(row: pd.Series, trace_dir: Path) -> Path:
-    """Resolve the trace path for one DMD_1X summary row.
+    """Resolve the trace path for one DMD_1X muscle-contrast summary row.
 
     Args:
         row (pd.Series): Summary row describing one fit.
@@ -255,7 +255,7 @@ def resolve_trace_path(row: pd.Series, trace_dir: Path) -> Path:
     trace_path = str(row.get("trace_path", "")).strip()
     if trace_path:
         return Path(trace_path)
-    return dmd_1x_metrics.trace_path_for_fit(
+    return dmd_1x_muscle_metrics.dmd_1x_metrics.trace_path_for_fit(
         trace_dir=trace_dir,
         muscle=str(row["muscle"]),
         compartment=str(row["compartment"]),
@@ -281,7 +281,7 @@ def traces_missing(summary_df: pd.DataFrame, trace_dir: Path) -> bool:
 
 
 def rerun_bayesian_fits(config_path: Path) -> None:
-    """Invoke the DMD_1X fitting script for missing visualization inputs.
+    """Invoke the muscle-contrast fitting script for missing visualization inputs.
 
     Args:
         config_path (Path): YAML config path.
@@ -303,7 +303,7 @@ def load_or_refresh_summary(
     config_path: Path,
     fit_configs: list[Any],
 ) -> pd.DataFrame:
-    """Load the summary CSV, optionally rerunning DMD_1X fits first.
+    """Load the summary CSV, optionally rerunning muscle-contrast fits first.
 
     Args:
         summary_path (Path): Summary CSV path.
@@ -321,20 +321,20 @@ def load_or_refresh_summary(
     if not summary_path.exists():
         raise FileNotFoundError(f"Missing DMD_1X summary CSV: {summary_path}")
     summary_df = filter_summary_to_fit_configs(
-        summary_df=load_summary(summary_path),
+        summary_df=load_summary(path=summary_path),
         fit_configs=fit_configs,
     )
-    if refresh_mode == "rerun_missing_traces" and traces_missing(summary_df, trace_dir):
+    if refresh_mode == "rerun_missing_traces" and traces_missing(summary_df=summary_df, trace_dir=trace_dir):
         rerun_bayesian_fits(config_path=config_path)
         summary_df = filter_summary_to_fit_configs(
-            summary_df=load_summary(summary_path),
+            summary_df=load_summary(path=summary_path),
             fit_configs=fit_configs,
         )
     return summary_df
 
 
 def resolved_likelihood_name(row: pd.Series, fit_config: Any) -> str:
-    """Return the likelihood name used by one saved DMD_1X fit.
+    """Return the likelihood name used by one saved DMD_1X muscle-contrast fit.
 
     Args:
         row (pd.Series): Summary row describing one fit.
@@ -356,11 +356,11 @@ def prepare_data_for_row(
     fit_config: Any,
     model_level: str,
 ) -> Any:
-    """Rebuild prepared DMD_1X arrays for one visualization row.
+    """Rebuild prepared arrays for one muscle-contrast visualization row.
 
     Args:
         row (pd.Series): Summary row describing one fit.
-        measurements_df (pd.DataFrame): Full input dataframe.
+        measurements_df (pd.DataFrame): Full remapped input dataframe.
         fit_config (Any): Configured fit entry.
         model_level (str): Model level, either ``instance`` or ``image_summary``.
 
@@ -370,22 +370,26 @@ def prepare_data_for_row(
 
     likelihood_name = resolved_likelihood_name(row=row, fit_config=fit_config)
     family = str(row["family"])
-    positive_likelihood = likelihood_name if family == "positive" else dmd_1x_metrics.POSITIVE_LIKELIHOODS[0]
-    bounded_likelihood = likelihood_name if family == "bounded" else dmd_1x_metrics.BOUNDED_LIKELIHOODS[1]
-    real_likelihood = likelihood_name if family == "real" else dmd_1x_metrics.REAL_LIKELIHOODS[0]
+    positive_likelihood = (
+        likelihood_name if family == "positive" else dmd_1x_muscle_metrics.POSITIVE_LIKELIHOODS[0]
+    )
+    bounded_likelihood = (
+        likelihood_name if family == "bounded" else dmd_1x_muscle_metrics.BOUNDED_LIKELIHOODS[1]
+    )
+    real_likelihood = likelihood_name if family == "real" else dmd_1x_muscle_metrics.REAL_LIKELIHOODS[0]
     if model_level == "image_summary":
-        return dmd_1x_metrics.prepare_image_summary_metric_data(
+        return dmd_1x_muscle_metrics.prepare_image_summary_metric_data(
             df=measurements_df,
-            muscle=str(row["muscle"]),
+            genotype=str(row["muscle"]),
             compartment=str(row["compartment"]),
             metric=str(row["metric"]),
             positive_likelihood=positive_likelihood,
             bounded_likelihood=bounded_likelihood,
             real_likelihood=real_likelihood,
         )
-    return dmd_1x_metrics.prepare_instance_metric_data(
+    return dmd_1x_muscle_metrics.prepare_instance_metric_data(
         df=measurements_df,
-        muscle=str(row["muscle"]),
+        genotype=str(row["muscle"]),
         compartment=str(row["compartment"]),
         metric=str(row["metric"]),
         positive_likelihood=positive_likelihood,
@@ -411,7 +415,7 @@ def bayesian_superplot_annotations(
     row: pd.Series,
     annotation_mode: str = BAYES_FACTOR_ANNOTATION_MODE,
 ) -> list[dict[str, str]]:
-    """Build DMD_1X superplot annotation records for one comparison.
+    """Build muscle-contrast superplot annotation records for one comparison.
 
     Args:
         row (pd.Series): Summary row describing one fit.
@@ -464,10 +468,10 @@ def plot_bayesian_superplots(
     output_prefix: str,
     annotation_mode: str,
 ) -> None:
-    """Generate DMD_1X image-level Bayesian superplots for one fit.
+    """Generate image-level Bayesian superplots for one muscle-contrast fit.
 
     Args:
-        measurements_df (pd.DataFrame): Full input dataframe.
+        measurements_df (pd.DataFrame): Full remapped input dataframe.
         row (pd.Series): Summary row describing one fit.
         output_dir (Path): Output root for superplots.
         output_prefix (str): Filename prefix.
@@ -482,10 +486,11 @@ def plot_bayesian_superplots(
         & (measurements_df["Compartment"].astype(str) == str(row["compartment"]))
     ].copy()
     if subset.empty:
-        print(f"Skipping superplots for {dmd_1x_fit_title(row)}: no matching rows.")
+        print(f"Skipping superplots for {dmd_1x_muscle_fit_title(row)}: no matching rows.")
         return
     subset["Comparison"] = comparison_label(str(row["muscle"]), str(row["compartment"]))
     annotation_records = bayesian_superplot_annotations(row=row, annotation_mode=annotation_mode)
+    hue_order_override = [str(row["wt_label"]), str(row["ko_label"])]
     plot_super_violin(
         data=subset,
         x="Comparison",
@@ -497,6 +502,7 @@ def plot_bayesian_superplots(
         title_override=c3_vis.superplot_title_text(row),
         filename_prefix=output_prefix,
         superplot_annotations=annotation_records,
+        hue_order_override=hue_order_override,
     )
     plot_super_beeswarm(
         data=subset,
@@ -509,6 +515,7 @@ def plot_bayesian_superplots(
         title_override=c3_vis.superplot_title_text(row),
         filename_prefix=output_prefix,
         superplot_annotations=annotation_records,
+        hue_order_override=hue_order_override,
     )
 
 
@@ -520,13 +527,13 @@ def generate_fit_visualizations(
     figure_root: Path,
     annotation_mode: str,
 ) -> None:
-    """Generate all requested DMD_1X visualizations for one fit.
+    """Generate all requested visualizations for one muscle-contrast fit.
 
     Args:
         row (pd.Series): Summary row describing one fit.
         idata (az.InferenceData): Loaded inference data.
         prepared (Any): Prepared metric arrays matching the trace.
-        measurements_df (pd.DataFrame): Full input dataframe.
+        measurements_df (pd.DataFrame): Full remapped input dataframe.
         figure_root (Path): Root figure directory.
         annotation_mode (str): Superplot annotation mode.
 
@@ -580,7 +587,7 @@ def generate_fit_visualizations(
 
 
 def run_visualization_analysis(config_path: Path, config: Any) -> None:
-    """Generate figures for one configured DMD_1X Bayesian analysis.
+    """Generate figures for one configured DMD_1X muscle-contrast analysis.
 
     Args:
         config_path (Path): YAML config path.
@@ -597,12 +604,7 @@ def run_visualization_analysis(config_path: Path, config: Any) -> None:
     if not fit_configs:
         print(f"No {config.analysis_id} fits have repeat=true in {config_path}; nothing to do.")
         return
-    measurements_df = dmd_1x_metrics.load_measurements(config.paths, config.filters)
-    dmd_1x_config.validate_config_groups(
-        config=config,
-        valid_muscles=set(measurements_df["Muscle"].dropna().astype(str).unique().tolist()),
-        valid_compartments=set(measurements_df["Compartment"].dropna().astype(str).unique().tolist()),
-    )
+    measurements_df = dmd_1x_muscle_metrics.load_measurements(paths=config.paths, zoom_filter=config.filters)
     summary_df = load_or_refresh_summary(
         summary_path=config.paths.summary_csv,
         trace_dir=config.paths.trace_dir,
@@ -643,7 +645,7 @@ def run_visualization_analysis(config_path: Path, config: Any) -> None:
 
 
 def main() -> None:
-    """Run the DMD_1X Bayesian visualization workflow.
+    """Run the DMD_1X muscle-contrast Bayesian visualization workflow.
 
     Args:
         None: Reads command-line arguments.
@@ -653,7 +655,7 @@ def main() -> None:
     """
 
     args = parse_args()
-    config = dmd_1x_metrics.load_config(args.config)
+    config = dmd_1x_muscle_metrics.load_config(path=args.config)
     for analysis in config.analyses_by_id.values():
         run_visualization_analysis(config_path=args.config, config=analysis)
 

@@ -1,5 +1,16 @@
 # mito-counter
-Count the mitocondria in electron microscopic images
+Count mitochondria in electron microscopy images.
+
+## Current DMD 1× analysis
+
+Run `python -B -m dmd_1x run` from the repository root in the mito-counter Dev Container.
+The [DMD guide](dmd_1x/README.md) covers the 498-field pipeline, final measurements,
+reviewed exclusions and reports. The [tests](dmd_1x/tests/) and
+[visualizations](dmd_1x/visualizations/) have separate directories.
+
+## Papers using mito-counter
+
+- Giry, Abdelrahman et al. *Ultrastructure characterisation of extraocular myofiber mitochondria reveals distinct morphological and spatial remodeling in dystrophin-deficient condition*. Start with `./dmd_1x/reproduce build`. The [study guide](dmd_1x/README.md#reproduce-the-dmd-rat-tem-study) explains how to process a raw TEM image and regenerate Tables 1–6 and the source plots for Figures 2–5 and Additional files 1–4.
 
 ## Recut training tiles
 

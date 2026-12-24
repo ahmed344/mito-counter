@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MitoCounter · False-positive review</title>
+<style>
+:root{font:14px/1.45 Inter,"Segoe UI",Arial,"Liberation Sans",system-ui,sans-serif;color:#142739;background:#f3f6f8;
+  --nav:#102434;--teal:#086c64;--bright:#5ff4d1;--line:#d5dfe6;--muted:#51687a;--red:#a53825;font-variant-numeric:tabular-nums}
+*{box-sizing:border-box}
+[hidden],body.blind .reveal,body:not(.blind) .masked{display:none!important}
+body,h1,h2,p,dl,dd{margin:0}
+.shell{width:min(100%,1590px);padding:0 clamp(12px,3vw,48px);margin:auto}
+.row,.bar,.between,.switch{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.between,.bar{justify-content:space-between}
+.bar{gap:12px;padding-block:12px}
+header{background:var(--nav);color:white}
+.brand{font-size:20px;letter-spacing:-.7px;font-weight:650}
+.brand svg{height:36px;width:40px;color:var(--bright)}
+.study{color:#c6d9e8;padding-left:14px;border-left:1px solid #536a7c}
+button,select,input{font:inherit;color:inherit;accent-color:var(--teal);cursor:pointer}
+button,select,input[type=search]{border:1px solid var(--line);border-radius:8px;min-height:36px;padding:6px 11px;background:white;font-weight:600}
+button:enabled:hover,select:hover,.card:hover{border-color:var(--teal);background:#effaf8}
+button:disabled{opacity:.52;cursor:default}
+:focus-visible{outline:3px solid #21bfae;outline-offset:3px}
+button.on,button[aria-pressed=true]{color:white;background:var(--teal);border-color:var(--teal)}
+button[aria-pressed=true]:enabled:hover{background:#075951}
+.tools button{background:transparent;color:#fff;border-color:#51667a}
+.tools button:enabled:hover{background:#284355;border-color:#abd2df}
+#export{color:var(--nav);background:var(--bright);border-color:var(--bright)}
+#export:enabled:hover{background:#a2ffe6}
+progress{display:block;width:100%;height:6px;border:0;border-radius:4px;overflow:hidden;background:#4a6274;margin-top:3px}
+progress::-webkit-progress-bar{background:#4a6274}
+progress::-webkit-progress-value{background:var(--bright)}
+progress::-moz-progress-bar{background:var(--bright)}
+.progress{min-width:132px;margin-right:8px;color:#d9ecf7;font-size:13px}
+h1{font-size:clamp(23px,2.1vw,30px);letter-spacing:-.8px;line-height:1.25}
+h2{font-size:19px;letter-spacing:-.3px}
+p,small,dt,footer{font-size:13px;color:var(--muted)}
+a{font-weight:600;color:var(--teal);text-underline-offset:3px}
+.intro{margin:23px 0 16px;align-items:flex-start}
+.intro p{margin-top:5px}
+.switch{gap:6px;cursor:pointer;font-weight:600}
+.switch input{width:17px;height:17px;margin:0}
+.options{gap:18px;padding-top:5px}
+#notice{color:#854014;border-left:3px solid #c27020;padding:9px 12px;background:#fff5e3;margin:10px 0}
+.filters{background:white;border:1px solid var(--line);border-radius:11px;padding:12px;gap:12px}
+#bands{gap:5px}
+#bands button{border-color:transparent}
+#bands button span{font-size:12px;opacity:.82;margin-left:6px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:currentColor}
+.flag{color:#a6361f}.extra{color:#854409}.check{color:#75548e}.keep{color:var(--teal)}
+details{background:#fff;border:1px solid var(--line);border-radius:11px;margin:12px 0}
+summary{cursor:pointer;padding:12px 15px;font-weight:650;color:var(--teal)}
+.evidence{display:grid;grid-template-columns:1fr 1.35fr;gap:12px 26px;padding:4px 16px 16px}
+.evidence p{margin:6px 0 10px}.scroll{overflow:auto}
+table{border-collapse:collapse;width:100%;text-align:right;font-size:13px;white-space:nowrap}
+td,th{padding:7px;border-bottom:1px solid #e4ebee}th{background:#f1f5f6}
+td:first-child,th:first-child{text-align:left}
+td:nth-child(3){font-weight:bold;color:var(--teal)}
+.downloads{padding:0 16px 14px;font-size:13px}
+@media(max-width:980px){.evidence{grid-template-columns:minmax(0,1fr)}}
+.filters label{font-size:13px;display:flex;align-items:center;gap:6px;font-weight:600}
+input[type=search]{width:88px;cursor:text}
+.pager{margin:13px 0}
+.pager button{min-width:36px}
+.pager strong{font-size:15px}
+.pager small{margin-left:7px}
+#grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
+.card{padding:0;text-align:left;overflow:hidden;border-radius:10px;box-shadow:0 2px 4px #0f2c4109;position:relative}
+.photo{background:#12202b;position:relative;display:block;aspect-ratio:1;color:#fff}
+.photo.failed{display:grid;place-items:center}
+.photo.failed::before{content:'Crop unavailable';font-size:14px}
+.photo.failed img,.photo.failed svg,.photo.failed .scale{display:none}
+.photo img,.photo svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.photo svg{pointer-events:none;fill:none;stroke:#80ffdf;stroke-width:1.7;filter:drop-shadow(0 1px 1px #000)}
+.plain .photo svg,.peek .photo svg{visibility:hidden}
+.scale,.verdict{position:absolute;background:#10202cdb;padding:3px 7px;font-weight:600;color:white;font-size:12px}
+.scale{left:10px;bottom:10px;line-height:1.5;text-align:center;border-radius:3px;white-space:nowrap;min-width:48px}
+.scale i{display:block;height:3px;background:white;margin:1px auto 3px}
+.verdict{top:9px;right:9px;border-radius:4px}
+.verdict.keep{background:#075a4e}.verdict.reject{background:#942c1b}.verdict.unsure{background:#78490e}
+.caption{display:grid;gap:4px;padding:9px 11px}
+.caption .between{gap:2px 6px}
+.caption small{font-weight:500;font-size:12px}
+.caption .score{font-size:12px}
+#empty{text-align:center;background:white;border:1px solid var(--line);border-radius:10px;padding:46px}
+footer{padding:6px 0 28px}
+footer .row{gap:15px}
+dialog{border:none;border-radius:13px;padding:0;width:min(1040px,96vw);max-width:96vw;max-height:95dvh;color:inherit}
+dialog::backdrop{background:#081c2cce}
+body:has(dialog[open]){overflow:hidden}
+.modalhead{padding:12px 16px;border-bottom:1px solid var(--line)}
+.inspect{display:grid;grid-template-columns:minmax(0,1fr) 350px}
+#image{background:#0b1821;display:grid;place-items:center}
+#image .photo{width:min(100%,max(400px,95dvh - 100px))}
+.side{padding:18px;display:flex;flex-direction:column;gap:14px}
+.detail{display:grid;gap:7px}
+.detail strong{font-size:16px}
+.explanation{color:#344e62}
+dl{display:grid;grid-template-columns:1fr 1fr;gap:9px 12px;padding:11px 0;border-block:1px solid var(--line)}
+dt{font-size:12px}
+dd{font-size:16px;font-weight:600}
+.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.actions button{padding:7px 3px}
+#reject[aria-pressed=true]{background:var(--red);border-color:var(--red)}
+#unsure[aria-pressed=true]{background:#815008;border-color:#815008}
+.side .switch{font-size:13px}
+.side p{line-height:1.5}
+#saved{margin-top:auto}
+.end{justify-content:flex-end}
+@media(max-width:1300px){#grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:1080px){#grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:870px){#grid{grid-template-columns:repeat(3,minmax(0,1fr))}.inspect{grid-template-columns:1fr 310px}.side{padding:12px}}
+@media(max-width:720px){
+  .study{font-size:12px}.intro{margin:15px 0}.options{font-size:13px}
+  .inspect{display:block}#image .photo{width:min(100%,43dvh)}.side{gap:10px}
+  .modalhead{padding:8px 10px;position:sticky;top:0;background:white;z-index:1}
+  .side .detail{order:1}.progress{margin-right:0;min-width:115px;font-size:12px}
+}
+@media(max-width:620px){
+  #grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .filters,.row,.between{gap:6px}button,select,input[type=search]{font-size:13px;padding:5px 8px}
+  .caption{padding:8px}.caption small{font-size:11px}.pager small{display:none}
+  .tools{width:100%;justify-content:space-between}.study{border:0;padding:0}.brand{font-size:18px}
+  h2{font-size:16px}.modalhead small{display:none}
+}
+</style>
+</head>
+<body>
+<header><div class="shell bar">
+  <div class="row"><div class="brand row">
+    <svg viewBox="0 0 42 36" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+      <g transform="rotate(-32 21 18)"><rect x="2" y="6" width="38" height="24" rx="12"/><path d="M8 19c0-6 6-9 6-4v7c0 3 5 3 5 0v-8c0-4 5-4 5 0v7c0 6 8 2 9-5"/></g>
+    </svg>MitoCounter</div><span class="study">DMD 1× repeat · 4× + 2×</span></div>
+  <div class="row tools">
+    <div class="progress"><div id="count"></div><progress id="progress" value="0" aria-label="Profiles reviewed"></progress></div>
+    <input id="upload" type="file" accept=".json,application/json" hidden>
+    <button id="import">Import</button><button id="export" disabled>Export JSON</button>
+  </div>
+</div></header>
+<main class="shell">
+  <div class="between intro">
+    <div><h1>False-positive review</h1>
+      <p class="reveal">The conservative preview sets aside 145 of 7,953 profiles. The expanded preview also sets aside the 148 under Additional.</p>
+      <p class="reveal">Two blinded AI readings informed these exploratory previews. Scores rank concern and are uncalibrated. Expert review is pending.</p>
+      <p class="masked">Shuffled profiles with scores and specimen details hidden. The 96-profile set samples all four groups equally.</p>
+      <p>Inspect the outlined region. Your decisions stay local and leave the original analysis and previews unchanged.</p>
+    </div>
+    <div class="row options">
+      <label class="switch"><input id="blind" type="checkbox">Blind review</label>
+      <label class="switch"><input id="contour" type="checkbox" checked>Outlines</label>
+    </div>
+  </div>
+  <p id="notice" role="status" hidden></p>
+  <details class="reveal" id="impact"><summary>Compare results and download measurements</summary>
+    <div class="evidence">
+      <div>
+        <h2>Which profiles changed?</h2>
+        <p>The stricter rule singled out 185 profiles. The conservative preview excludes only the 145 both AI readings judged likely false positives. It keeps 38 uncertain profiles and two likely mitochondria.</p>
+        <p>Adding outline solidity, dark rim evidence, agreement between scales and texture continuity improved ranking on a separate follow-up sample. The area under the ROC curve rose from 0.772 to 0.897 for 317 clear AI assessments. This selected sample cannot establish true sensitivity or precision.</p>
+        <p>Examples include <a href="#409/1">a muscle pattern</a>, <a href="#129/45">a protected profile with parallel lines</a> and <a href="#439/28">a suspected error at both scales</a>.</p>
+        <div class="row"><a href="methods.md">Methods</a><a href="feature_summary.csv" download>Feature medians</a><a href="ablation.csv" download>Model comparison</a></div>
+      </div>
+      <div class="scroll"><h2>Density and area fraction</h2>
+        <p>Each cell shows profiles per µm² and mitochondrial area fraction. Values are means of three rats, with SS and IMF pooled within rat.</p>
+        <table><thead><tr><th>Muscle</th><th>Original</th><th>Conservative</th><th>Expanded</th></tr></thead><tbody id="results"></tbody></table>
+        <p>Both previews recompute owned foreground and spatial measurements. Existing exclusions and tissue area are unchanged.</p>
+        <div class="row"><a href="scores.csv" download>All scores</a><a href="proposed_exclusions.csv" download>145 candidate exclusions</a></div>
+      </div>
+    </div>
+    <div class="downloads" id="downloads"></div>
+  </details>
+  <section class="between filters" aria-label="Profile filters">
+    <div class="row reveal" id="bands" role="group" aria-label="Screening group"></div>
+    <select class="masked" id="sample" aria-label="Blind review sample"><option value="mini">96-profile set</option><option value="all">All profiles</option></select>
+    <div class="row" id="filters">
+      <select class="reveal" id="muscle" aria-label="Muscle"><option value="">All muscles</option></select>
+      <select class="reveal" id="compartment" aria-label="Compartment"><option value="">SS &amp; IMF</option></select>
+      <input class="reveal" id="field" type="search" inputmode="numeric" placeholder="Field #" aria-label="Field number">
+      <select id="decision" aria-label="Your decision"><option value="">Any decision</option>
+        <option value="open">Unreviewed</option><option value="keep">Keep</option><option value="reject">Reject</option><option value="unsure">Unsure</option>
+      </select>
+      <button id="reset">Reset</button>
+    </div>
+  </section>
+  <div class="between pager">
+    <div><strong id="range" aria-live="polite"></strong><small class="reveal">Highest scores first · Select a crop to inspect it</small></div>
+    <div class="row">
+      <button class="back" aria-label="Previous page">←</button><select id="page" aria-label="Page"></select>
+      <button class="next" aria-label="Next page">→</button>
+    </div>
+  </div>
+  <section id="grid" aria-label="Profiles"></section>
+  <p id="empty" hidden>No profiles match these filters. <button id="resetEmpty">Show all profiles</button></p>
+  <div class="between pager">
+    <p id="storage">Decisions stay in this browser. Export JSON to save a backup.</p>
+    <div class="row end"><button class="back">← Previous</button><button class="next">Next page →</button></div>
+  </div>
+  <footer class="between reveal">
+    <div class="row"><a id="cohort" target="_blank" rel="noopener">Cohort report →</a>
+      <a href="methods.md">Methods</a><a href="scores.csv" download>Scores CSV</a>
+      <a href="preview_counts.csv" download>Count preview CSV</a></div>
+    <span id="run"></span>
+  </footer>
+</main>
+<dialog id="viewer" aria-labelledby="title">
+  <div class="between modalhead"><h2 id="title"></h2>
+    <div class="row"><small id="position"></small><button id="prev" aria-label="Previous profile">←</button>
+      <button id="next" aria-label="Next profile">→</button><button id="close" autofocus>Close</button></div>
+  </div>
+  <div class="inspect">
+    <div id="image"></div>
+    <div class="side">
+      <div class="between"><label class="switch"><input id="outline" type="checkbox" checked>Outline</label>
+        <a id="original" class="reveal" target="_blank" rel="noopener">Open full field →</a></div>
+      <div class="detail reveal">
+        <div class="between"><strong id="screen"></strong><small id="votes"></small></div>
+        <p id="context"></p><p class="explanation" id="reason"></p>
+        <p id="visual"></p><dl id="features"></dl>
+      </div>
+      <div class="between"><b>Your decision</b><button id="clear">Clear</button></div>
+      <div class="actions"><button id="keep">1 · Keep</button><button id="reject">2 · Reject</button><button id="unsure">3 · Unsure</button></div>
+      <label class="switch"><input id="advance" type="checkbox">Advance after a decision</label>
+      <p id="saved" role="status"></p>
+      <p>Hold Space to hide the outline. Use ← and → to browse. Press Esc to return to the grid.</p>
+    </div>
+  </div>
+</dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+function notice(message){$('notice').hidden=!message;$('notice').textContent=message}
+// The repository copy has no adjacent images or data. The published index is portable.
+const viewerURL='http://127.0.0.1:8768/'+location.hash;
+if(location.protocol==='file:' && location.pathname.endsWith('/dmd_1x/visualizations/triage.html')){
+  location.replace(viewerURL);
+}else{
+  const data=document.createElement('script');
+  data.src='data.js';
+  data.onload=data.onerror=()=>{
+    if(window.TRIAGE?.version && window.TRIAGE.rows?.length){
+      start(window.TRIAGE);
+      return;
+    }
+    notice('This copy could not load data.js. Open the complete report from the triage/4-2 folder or ');
+    const link=document.createElement('a');
+    link.href=viewerURL;
+    link.textContent='open the local viewer';
+    $('notice').append(link,'.');
+  };
+  document.head.append(data);
+}
+
+function start({version,rows,summary}){
+  const cohort=location.protocol==='file:'&&summary?.cohort?summary.cohort.replace(/\/?$/,'/'):'http://127.0.0.1:8767/';
+  $('cohort').href=cohort+'index.html';
+  $('run').textContent='Run '+version;
+  const schema='mito-triage-v1',storageKey=schema+':'+version;
+  const key=r=>r.field_id+'/'+r.Id,byId=new Map(rows.map(r=>[key(r),r]));
+  const labels={keep:'Keep',reject:'Reject',unsure:'Unsure'},bands={flag:'Conservative',extra:'Additional',check:'Check',keep:'Lower concern',all:'All'};
+  const num=n=>n.toLocaleString('en-US'),fixed=(v,n=2)=>Number.isFinite(v)?v.toFixed(n):'—';
+  const pageSize=24,viewer=$('viewer');
+  let decisions=new Map(),band='flag',page=0,queue=[],selected,stored=true;
+  const ranked=[...rows].sort((a,b)=>b.score-a.score);
+  // Repeatable shuffle independent of rank, group and reviewer decisions.
+  const shuffled=[...rows];
+  let seed=341255;
+  for(let i=shuffled.length-1;i>0;i--){
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    const j=Math.floor((i+1)*seed/4294967296);
+    [shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];
+  }
+  const blind=()=>$('blind').checked;
+  function node(tag,text,cls){
+    const el=document.createElement(tag);
+    if(text!=null)el.textContent=text;
+    if(cls)el.className=cls;
+    return el;
+  }
+  function pair(d,f){return fixed(d,3)+' · '+fixed(100*f,2)+'%'}
+  for(const g of summary.groups){
+    const h=summary.expanded.find(v=>v.genotype===g.genotype&&v.muscle===g.muscle);
+    const row=node('tr');
+    for(const text of [g.genotype+' '+g.muscle,pair(g.density_original,g.fraction_original),
+        pair(g.density_preview,g.fraction_preview),pair(h.density_preview,h.fraction_preview)])row.append(node('td',text));
+    $('results').append(row);
+  }
+  for(const [sub,title] of [['preview','Conservative'],['expanded','Expanded']]){
+    const block=node('div',null,'row');block.append(node('strong',title+' CSVs'));
+    for(const [id,label] of Object.entries({counts:'Before and after',measurements_cleaned:'Profiles',animals:'Animals',fields:'Fields',spatial:'Spatial',paired:'Paired',contrasts:'Contrasts'})){
+      const link=node('a',label);link.href=sub+(id==='counts'?'_':'/')+id+'.csv';link.download=sub+'_'+id+'.csv';block.append(link);
+    }
+    $('downloads').append(block);
+  }
+  function validate(json){
+    const obj=JSON.parse(json);
+    if(obj?.schema!==schema||obj.version!==version||!Array.isArray(obj.decisions))throw Error('Choose a decision export from this run.');
+    const items=new Map();
+    for(const d of obj.decisions){
+      const source=d&&byId.get(key(d));
+      if(!source||d.Id!==source.Id||d.field_id!==source.field_id||items.has(key(d))||!Object.hasOwn(labels,d.decision)||
+          typeof d.decision!=='string'||typeof d.blind!=='boolean'||typeof d.at!=='string'||!Number.isFinite(Date.parse(d.at))){
+        throw Error('A decision is invalid, duplicated or belongs to a different profile.');
+      }
+      items.set(key(d),{field_id:d.field_id,Id:d.Id,decision:d.decision,blind:d.blind,at:d.at});
+    }
+    return items;
+  }
+  function bundle(){return JSON.stringify({schema,version,decisions:[...decisions.values()]})}
+  function progress(){
+    $('count').textContent=num(decisions.size)+' / '+num(rows.length)+' reviewed';
+    $('progress').max=rows.length;$('progress').value=decisions.size;
+    $('export').disabled=!decisions.size;
+    if(!stored)$('storage').textContent='Browser storage unavailable. Export JSON before leaving this page.';
+  }
+  function save(){
+    if(stored)try{localStorage.setItem(storageKey,bundle())}catch{stored=false}
+    progress();
+  }
+  try{
+    const cached=localStorage.getItem(storageKey);
+    if(cached)decisions=validate(cached);
+  }catch{stored=false;notice('Local decisions could not be loaded. Export your work before leaving.')}
+  $('export').onclick=()=>{
+    const a=node('a');
+    a.href=URL.createObjectURL(new Blob([bundle()],{type:'application/json'}));
+    a.download='mito-review-'+version+'-'+new Date().toISOString().replaceAll(':','-')+'.json';
+    a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  };
+  $('import').onclick=()=>$('upload').click();
+  $('upload').onchange=async e=>{
+    const file=e.target.files[0];e.target.value='';if(!file)return;
+    try{
+      const incoming=validate(await file.text());
+      const conflicts=[...incoming].filter(([k,d])=>decisions.has(k)&&decisions.get(k).decision!==d.decision);
+      if(conflicts.length&&!confirm('Replace '+num(conflicts.length)+' conflicting decisions with the imported choices? Cancel leaves all decisions unchanged.'))return;
+      for(const [k,d] of incoming)decisions.set(k,d);
+      save();render();notice('Imported '+num(incoming.size)+' decisions for this run.');
+    }catch(error){notice('Import failed. '+error.message)}
+  };
+
+  function photo(r,large=false){
+    const box=node('span',null,'photo'),img=node('img');
+    img.onerror=()=>box.classList.add('failed');
+    img.alt='TEM crop';img.loading=large?'eager':'lazy';img.src=r.thumb;box.append(img);
+    const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
+    svg.setAttribute('viewBox','0 0 320 320');svg.setAttribute('aria-hidden','true');
+    path.setAttribute('d',r.outline);svg.append(path);box.append(svg);
+    if(large&&r.width_um>0){
+      const length=[2,1,.5,.2,.1,.05,.02,.01].find(x=>x<=r.width_um*.25);
+      if(length){
+        const bar=node('span',length>=1?length+' µm':Math.round(1000*length)+' nm','scale'),line=node('i');
+        bar.style.width=(length/r.width_um*100)+'%';bar.style.paddingInline='0';bar.style.minWidth='0';
+        bar.append(line);box.append(bar);
+      }
+    }
+    return box;
+  }
+  function card(r,index){
+    const b=node('button',null,'card'),p=photo(r),cap=node('span',null,'caption');
+    const d=decisions.get(key(r));
+    if(d)p.append(node('span',labels[d.decision],'verdict '+d.decision));
+    if(blind())cap.append(node('span','Profile '+num(index+1)));
+    else{
+      const line=node('span',null,'between');
+      line.append(node('span','F'+r.field_id+' · #'+r.Id),node('span',bands[r.action]+' '+fixed(r.score),'score '+r.action));
+      cap.append(line,node('small',[r.rat,r.muscle,r.compartment].join(' · ')));
+    }
+    b.append(p,cap);b.onclick=()=>inspect(index);return b;
+  }
+  for(const name of ['muscle','compartment']){
+    const values=[...new Set(rows.map(r=>r[name]))].sort();
+    for(const v of values)$(name).add(new Option(v,v));
+  }
+  for(const [id,label] of Object.entries(bands)){
+    const b=node('button',null,id);b.dataset.band=id;
+    if(id!=='all')b.append(node('i',null,'dot'));
+    b.append(label,node('span'));b.onclick=()=>{band=id;page=0;render()};$('bands').append(b);
+  }
+  function render(){
+    const muscle=$('muscle').value,compartment=$('compartment').value,field=$('field').value.trim(),status=$('decision').value;
+    const base=(blind()?shuffled:ranked).filter(r=>{
+      if(status&&(decisions.get(key(r))?.decision||'open')!==status)return false;
+      return blind()?($('sample').value==='all'||r.mini):((!muscle||r.muscle===muscle)&&(!compartment||r.compartment===compartment)&&(!field||Number(r.field_id)===Number(field)));
+    });
+    for(const b of $('bands').children){
+      const id=b.dataset.band;
+      b.setAttribute('aria-pressed',band===id);
+      b.lastChild.textContent=num(id==='all'?base.length:base.filter(r=>r.action===id).length);
+    }
+    queue=blind()||band==='all'?base:base.filter(r=>r.action===band);
+    const pages=Math.ceil(queue.length/pageSize);
+    page=Math.max(0,Math.min(page,pages-1));
+    const start=page*pageSize,end=Math.min(start+pageSize,queue.length);
+    $('range').textContent=queue.length?num(start+1)+'–'+num(end)+' of '+num(queue.length):'No matches';
+    $('page').replaceChildren(...Array.from({length:pages},(_,i)=>new Option('Page '+(i+1)+' / '+pages,i)));
+    $('page').value=String(page);$('page').disabled=pages<=1;
+    document.querySelectorAll('.back').forEach(b=>b.disabled=page===0);
+    document.querySelectorAll('.next').forEach(b=>b.disabled=page+1>=pages);
+    $('grid').replaceChildren(...queue.slice(start,end).map((r,i)=>card(r,start+i)));
+    $('empty').hidden=!!queue.length;
+  }
+  function changePage(i){page=i;render();$('bands').parentNode.scrollIntoView({block:'start'})}
+  $('page').onchange=e=>changePage(Number(e.target.value));
+  document.querySelectorAll('.back').forEach(b=>b.onclick=()=>changePage(page-1));
+  document.querySelectorAll('.next').forEach(b=>b.onclick=()=>changePage(page+1));
+  $('filters').oninput=()=>{page=0;render()};
+  $('sample').onchange=()=>{page=0;render()};
+  function reset(){
+    for(const id of ['field','muscle','compartment','decision'])$(id).value='';
+    page=0;band='all';render();
+  }
+  $('blind').onchange=()=>{document.body.classList.toggle('blind',blind());reset()};
+  $('reset').onclick=$('resetEmpty').onclick=reset;
+  $('contour').onchange=$('outline').onchange=e=>{
+    $('outline').checked=$('contour').checked=e.target.checked;
+    document.body.classList.toggle('plain',!e.target.checked);
+  };
+
+  function inspect(i){
+    if(i<0||i>=queue.length)return;
+    selected=i;
+    const r=queue[i];
+    $('title').textContent=blind()?'Profile '+num(i+1):'Field '+r.field_id+' · Profile #'+r.Id;
+    $('position').textContent=num(i+1)+' of '+num(queue.length);
+    $('prev').disabled=i===0;$('next').disabled=i===queue.length-1;
+    $('image').replaceChildren(photo(r,true));
+    if(!blind()){
+      $('screen').className=r.action;$('screen').textContent=bands[r.action]+' · '+fixed(r.score);
+      $('votes').textContent='Detected at '+String(r.scale_votes).split('|').join('× + ')+'×';
+      $('context').textContent=[r.rat,r.muscle,r.compartment].join(' · ');
+      $('reason').textContent=r.reason;
+      $('original').href=cohort+'fields/index.html#'+key(r);
+      $('visual').textContent=r.visual==='No crop assessment'?r.visual:'AI review · '+r.visual;
+      const features={'Area (µm²)':fixed(r.area,3),'Circularity':fixed(r.circularity),'Texture spread':fixed(r.texture),
+        'Local contrast':fixed(r.contrast),'Line alignment':fixed(r.alignment),'Bright interior':Number.isFinite(r.bright)?fixed(100*r.bright,1)+'%':'—','Rim contrast':fixed(r.rim),'Solidity':fixed(r.solidity),'Line continuity':fixed(r.continuity),'Scale IoU':fixed(r.iou)};
+      $('features').replaceChildren(...Object.entries(features).map(([name,value])=>{
+        const pair=node('div');pair.append(node('dt',name),node('dd',value));return pair;
+      }));
+    }
+    reflect();
+    if(!viewer.open)viewer.showModal();
+    viewer.scrollTop=0;
+  }
+  function reflect(){
+    const d=decisions.get(key(queue[selected]));
+    for(const name of Object.keys(labels))$(name).setAttribute('aria-pressed',d?.decision===name);
+    $('clear').disabled=!d;
+    $('saved').textContent=(d?'Decision · '+labels[d.decision]:'Awaiting your decision')+(stored?'':' · Export before leaving');
+  }
+  function decide(decision){
+    const r=queue[selected];
+    if(decision&&!$('image').querySelector('img')?.naturalWidth){
+      $('saved').textContent='Wait for the crop to load before recording a decision.';return;
+    }
+    if(decision)decisions.set(key(r),{field_id:r.field_id,Id:r.Id,decision,blind:blind(),at:new Date().toISOString()});
+    else decisions.delete(key(r));
+    save();reflect();
+    if(decision&&$('advance').checked&&selected+1<queue.length)inspect(selected+1);
+  }
+  for(const d of Object.keys(labels))$(d).onclick=()=>decide(d);
+  $('clear').onclick=()=>decide(null);
+  $('prev').onclick=()=>inspect(selected-1);$('next').onclick=()=>inspect(selected+1);
+  $('close').onclick=()=>viewer.close();
+  viewer.onclose=()=>{
+    document.body.classList.remove('peek');
+    page=Math.floor(selected/pageSize);render();
+    const tile=$('grid').children[selected%pageSize];
+    if(tile)tile.focus();
+  };
+  document.addEventListener('keydown',e=>{
+    if(!viewer.open||e.altKey||e.ctrlKey||e.metaKey)return;
+    if(e.code==='Space'){e.preventDefault();document.body.classList.add('peek');return}
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();inspect(selected+(e.key==='ArrowLeft'?-1:1))}
+    if(!e.repeat&&['1','2','3'].includes(e.key))decide(['keep','reject','unsure'][Number(e.key)-1]);
+  });
+  document.addEventListener('keyup',e=>{if(e.code==='Space')document.body.classList.remove('peek')});
+  window.addEventListener('blur',()=>document.body.classList.remove('peek'));
+  document.body.classList.toggle('blind',blind());
+  document.body.classList.toggle('plain',!$('contour').checked);$('outline').checked=$('contour').checked;
+  progress();render();
+  function openLink(){
+    if(blind()||!location.hash)return;
+    const r=byId.get(location.hash.slice(1));
+    if(!r){notice('The linked profile is unavailable in this run.');return}
+    reset();const i=queue.indexOf(r);
+    page=Math.floor(i/pageSize);render();inspect(i);
+  }
+  window.addEventListener('hashchange',openLink);
+  openLink();
+}
+</script>
+</body>
+</html>

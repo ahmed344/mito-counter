@@ -67,6 +67,8 @@ SS_LABEL = "Sub-sarcolemmal (SS)"
 IMF_LABEL = "Intermyofibrillar (IMF)"
 ALL_COMPARTMENTS_LABEL = "All compartments"
 DMD_1X_IMAGE_SUMMARY_POSITIVE_METRICS = (
+    "Profile_density",
+    "Area_fraction",
     "Density",
     "Instance_count",
     "Area_sum",

@@ -1,0 +1,90 @@
+# DMD 1× pipeline
+
+This workflow uses the corrected SS and IMF folders for this acquisition. The 498 fields come from three WT and three DMD rats. Matching TA and EOM numbers within genotype identify a pair. This mapping applies only to the December repeat.
+
+## Inputs and execution
+
+Start with the [main commands and directory map](../README.md). Run from
+`/workspaces/mito-counter` as `vscode` in the project Dev Container. The standard
+run checks the MitoNet weights, study settings, CUDA environment and source code
+against the recorded protocol before using the segmentation cache.
+
+- `data/DMD_1X/RAW/` contains the corrected 498-field DM3 acquisition. The workflow never writes there.
+- `data/DMD_1X/results/inputs/` contains `repeat.tsv`, `overlaps.tsv`, `protocol.json`,
+  `review_key.json` and `expanded_4-2.json`. Keep them together. The standard run
+  does not need the pilot images or earlier comparison tables.
+- `models/MitoNet_v1.pth` and [mitonet_study.yaml](../mitonet_study.yaml) supply
+  the weights and settings. The protocol binds the shared inference, DM3 conversion
+  and background correction code to the acquisition.
+
+[workflow.py](workflow.py) coordinates [segmentation](segment.py), [fusion](fusion.py),
+[early filtering](early_filter.py), [component cleanup](cleanup.py),
+[measurements](analysis.py) and [validation](validate_full.py). Each stage uses the
+paths defined in [dataset.py](dataset.py). Reports are rendered after measurement.
+
+## Early removal of muscle false positives
+
+The expanded decision set covers 293 likely false positives in 168 fields. The decision file `results/inputs/expanded_4-2.json` binds these AI crop readings to the December inventory, protocol, pixel masks and source identities. A change to a reviewed outline stops processing for that field before any instance output. This decision set has no independent expert validation. Changed segmentation and other acquisitions need their own review.
+
+For each image, the two predicted masks stay in memory until fusion establishes correspondence. The filter erases each rejected fused object and every contributing source label at both scales. All other pixels and IDs remain unchanged, so gaps in IDs are expected. Only then does the workflow write instance masks, compute per-image measurements and save lineage. The cohort analysis reads the cleaned files directly and recalculates ownership support, area fraction and spatial measurements. Each field's `screened.json` records the review and file hashes for safe reuse.
+
+The standard run uses GPU inference for missing filtered masks. To reconstruct them
+from the verified unfiltered scale masks in `results/tests/processed/baseline/`, use
+`python -B -m dmd_1x run --from-reviewed-cache`. This optional route checks the
+original field hashes in `results/tests/false_positive_screen/4-2/`. For a read-only
+check of the filtered tables, run `python -B -m dmd_1x.pipeline.validate_full --filtered`.
+
+## Component cleanup
+
+The largest 8-connected piece keeps its ID. For every other piece, use the whole
+filtered fused ID as the denominator, including all fragments. A piece receives
+its own ID only if all of these conditions hold.
+
+- Five times its pixel count exceeds the original label area. Exactly 20% fails.
+- Solidity (area divided by convex hull area) is at least 0.95.
+- Circularity (4π × area divided by squared perimeter) is at least 0.55.
+- A single other label does not completely surround the piece on the one-pixel,
+  8-neighbour rim. A piece touching the frame cannot be classified as fully enclosed.
+
+The two shape measurements use unrounded native-resolution values. Discarded
+pixels become background before writing the new mask and computing its metrics.
+Recheck the main and retained extra pieces for size, border contact, fibre location
+and ownership. A retained piece can contribute area without meeting the counting
+criteria. Recalculate foreground, owner support and all spatial measurements.
+
+The December repeat retained 123 of 11,488 extras. The primary count includes
+7,660 previously eligible profiles, 3,314 newly eligible main pieces and 59
+eligible extras. The expanded screen did not assess the new profiles. The review
+flags 17 newly eligible main pieces surrounded by a different label. The enclosure
+rule applies only to extra pieces. Scale votes describe the original parent.
+
+## Fibre area
+
+Use all visible muscle within the sarcolemma, including nuclei, vacuoles and intracellular abnormalities. The automatic estimate uses bright, low-texture external margins on the original intensity plane. Check all boundaries, including dark extracellular material, border-touching vacuoles and possible preparation artefacts. QC flags prioritize inspection. A field without a flag can still have an incorrect estimated boundary.
+
+For an adjudicated correction, place one `reviewed_tissue.png`, `.tif` or `.tiff` and a `reviewed_tissue.json` in the corresponding `Processed/filtered/<id>/` directory for the main run or `results/tests/processed/baseline/<id>/` for a pilot. Supply the entire native 4096 × 4096 single-channel binary mask with 0 for excluded pixels and 1 or 255 for retained fibre. An entirely zero mask excludes the whole field. The JSON must include all of these fields.
+
+```json
+{
+  "reviewed": true,
+  "dm3_sha256": "<the sha256 from input.json>",
+  "mask_sha256": "<SHA-256 of the reviewed image file>",
+  "reviewer": "<reviewer>",
+  "reason": "<specific correction>"
+}
+```
+
+The next segmentation run validates these inputs and writes the applied mask to `tissue.png`. The automatic QC and correction provenance remain in `tissue.json`. Editing the generated mask directly will not persist across reruns.
+
+Use `run` after changing a fibre correction. The `clean` command starts from the already applied fibre masks.
+
+## Measurement definitions
+
+- `measurements.csv` contains all detections saved after early filtering and component cleanup, including profiles that fail later eligibility checks. The `raw_count` and `raw_profiles` fields refer to these saved detections. The cleaned table has a **view** column. Select one of primary, sensitivity or pooled before aggregation. Each view is a separate analysis.
+- Register connected fields using the 168 accepted pair transforms. Each centroid goes to the closest centre among all fields covering that location. Exact ties favour the lower field ID. A farther detection is excluded even when there is no corresponding owner detection. Zero projected overlap with owner foreground flags a possible owner miss.
+- Use intact masks for shape. Exclude native border contact, major axis ≤ 30 px, minor axis ≤ 5 px, disconnected profiles and centroids outside tissue. Density uses eligible counts per unique µm². Area fraction uses the owner's mitochondrial pixels within that tissue, including partial profiles.
+- The primary view uses the nearest acquisition's corrected compartment. Sensitivity removes every SS–IMF shared region from both counts and tissue area, including triple coverage. The pooled view counts each region once. No tissue means an unavailable density or fraction.
+- Recompute nearest-neighbour distances, clipped Voronoi areas, Ripley's L and annular pair correlation within connected tissue. Censor neighbours beyond the observed boundary. Curves use 0.1–2.0 µm. Summaries combine counts and areas by rat, muscle and compartment before division.
+- Compare EOM minus TA within rat and DMD minus WT on those differences. The 95% Student and Welch intervals are exploratory with three animals per genotype. No adjustment for multiple outcomes is applied.
+
+Registered components run independently, with up to 10 workers by default. Set `DMD_COMPONENT_WORKERS=1` for serial processing. When Numba is present the compiled raster operation uses the same pixel-centre coverage rule as the NumPy reference. If a component contains just one compartment, all three views have the same valid window and points, and reuse the same spatial measurements.

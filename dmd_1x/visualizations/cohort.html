@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MitoCounter · Paired muscle analysis</title>
+<style>
+:root{--ink:#142739;--muted:#51687a;--nav:#102434;--teal:#086c64;--coral:#ac431d;--line:#d5dfe6;--tint:#edf3f5;--paper:#f3f6f8;--bright:#5ff4d1;color:var(--ink);background:var(--paper);font:14px/1.5 Inter,"Segoe UI",Arial,"Liberation Sans",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+*{box-sizing:border-box}
+body,h1,h2,p{margin:0}
+[hidden]{display:none!important}
+.shell{width:min(100%,1520px);padding:0 clamp(14px,3vw,48px);margin:auto}
+header{background:var(--nav);color:white}
+header .shell,.brand,.row,nav{display:flex;align-items:center;gap:12px}
+.row{flex-wrap:wrap;justify-content:space-between}
+header .shell{min-height:66px;gap:clamp(16px,4vw,70px)}
+.brand{font-size:20px;letter-spacing:-.7px;font-weight:650}
+.brand svg{height:36px;width:40px;color:var(--bright)}
+nav{align-self:stretch;gap:26px}
+button,input,select{font:inherit;color:inherit;accent-color:var(--teal);cursor:pointer}
+a{color:var(--teal);font-weight:650;text-underline-offset:3px}
+button,select,input[type="search"],.download{padding:7px 12px;border:1px solid var(--line);border-radius:8px;background:white;font-weight:600;min-height:38px;max-width:100%}
+button:hover,select:hover,.download:hover{background:#edf5f5;border-color:#94b4b8}
+button:focus-visible,select:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #21bfae;outline-offset:3px}
+nav button{background:transparent;color:#c9d6de;border:0;border-radius:0;padding:0 2px;box-shadow:inset 0 -3px transparent;align-self:stretch}
+nav button:hover{background:transparent;color:white}
+nav button[aria-pressed=true]{color:white;box-shadow:inset 0 -3px var(--bright)}
+#choice{margin-left:auto;font-size:13px;font-weight:600;color:#d4ede8}
+h1{font-size:clamp(23px,2.1vw,30px);letter-spacing:-.8px;line-height:1.22}
+h2{font-size:18px;letter-spacing:-.3px;line-height:1.3}
+p,.small,small{font-size:13px;color:var(--muted)}
+main{padding-bottom:40px!important}
+#intro{margin:24px 0 17px}
+#intro p{margin-top:5px}
+#intro #filterNote{flex-basis:100%;margin:0;color:var(--teal)}
+#splitSummary{border-left:3px solid var(--teal);background:#e5f4f0;border-radius:4px;padding:12px 15px;margin-bottom:12px}
+#splitSummary p{margin-top:4px;color:#294c4a}
+#quality{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:8px;
+ border-left:3px solid #bc722d;background:#fff8ee;margin:0 0 16px;padding:10px 15px;border-radius:4px}
+#quality p{color:#69421c}
+.panel{background:white;border:1px solid var(--line);border-radius:13px;overflow:hidden;box-shadow:0 2px 4px #0f2c4109;margin-bottom:16px}
+.pad{padding:18px 20px}
+.controls{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center}
+.controls label{display:flex;gap:8px;align-items:center;font-size:13px;font-weight:600}
+.controls select,.controls input{font-size:14px}
+#mixed{width:18px;height:18px;margin:0}
+#mixedLabel{cursor:pointer}
+#mixedLabel:has(input:disabled){opacity:.6;cursor:default}
+#scope{border-top:1px solid var(--line);background:#f8fbfc;padding:9px 20px}
+#split{display:grid;grid-template-columns:1.25fr 1fr;gap:16px}
+#split>*{min-width:0}
+.cap{padding:18px 20px 10px}
+.cap p{margin-top:4px}
+.scroll{overflow:auto}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:13px}
+th,td{text-align:right;padding:10px 13px;border-bottom:1px solid #e3eaee}
+th{font-size:12px;font-weight:600;color:var(--muted);background:#f6f9fa}
+th:first-child,td:first-child{text-align:left;padding-left:20px}
+td:last-child,th:last-child{padding-right:20px}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover{background:#f3f9f8}
+#rats tbody tr:nth-child(4) td{border-top:2px solid #c8d6dd}
+#rats td,#effects td{font-weight:550}
+#effects td{padding-top:15px;padding-bottom:15px}
+#effects tr:last-child td{background:#eff8f6;color:#18554f}
+#effects tr:last-child b{background:#18554f}
+#rats .marker,#effects .marker{width:44%;min-width:120px;padding:0 16px}
+#effects .marker{width:30%;min-width:85px}
+.rail{display:block;position:relative;height:22px}
+.rail::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px solid var(--line)}
+.axis{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:11px;font-weight:500}
+.rail i,.rail b,.rail span{position:absolute;display:block;top:50%;transform:translate(-50%,-50%)}
+.rail span{height:3px;background:#a5b8c2;transform:translateY(-50%)}
+.rail i{width:11px;height:11px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 1.5px white}
+.rail b{width:9px;height:9px;border-radius:1px;background:var(--coral);transform:translate(-50%,-50%) rotate(45deg);box-shadow:0 0 0 1.5px white}
+#effects .rail::after{content:"";position:absolute;top:-11px;bottom:-11px;left:50%;border-left:1px dashed #7d94a4}
+#effects b{background:var(--ink);border-radius:50%;transform:translate(-50%,-50%);z-index:1}
+#effects small{display:block;font-weight:450;font-size:11px}
+#effects .rail span{background:#617b8c}
+.teal{color:var(--teal)}
+.rust{color:var(--coral)}
+.teal::before,.rust::before{content:"";display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:50%;background:currentColor}
+.rust::before{border-radius:1px;transform:rotate(45deg)}
+.foot{padding:12px 20px;border-top:1px solid #e3eaee;color:var(--muted);font-size:12px}
+#files{display:flex;gap:9px;flex-wrap:wrap;margin:15px 0}
+#files a{text-decoration:none}
+#fieldScroll{max-height:65vh;min-height:110px}
+#fieldScroll thead{position:sticky;top:0;z-index:1}
+#fieldTable a{display:block}
+#fieldControls{border-bottom:1px solid var(--line)}
+#fieldControls input{width:110px}
+dl{display:grid;grid-template-columns:175px auto;gap:14px;margin:15px 0 0}
+dd{color:var(--muted);margin:0}
+dt{font-weight:650}
+#noFields{text-align:center;padding:30px}
+#lossPreview{padding:15px 20px}
+#lossPreview strong{font-weight:650}
+#lossPreview p{margin-top:3px}
+.plots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(445px,100%),1fr));gap:18px}
+.plots svg{display:block;width:100%;height:auto;overflow:visible}
+#radius{width:min(230px,50vw);accent-color:var(--teal)}
+#curvePanel label{font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}
+#curvePanel .pad{padding-bottom:10px}
+#curvePanel h3{font-size:14px;text-align:center;margin:10px 0}
+@media(max-width:1110px){#split{grid-template-columns:1fr;gap:0}#effects .marker{width:44%}}
+@media(max-width:760px){header .shell{flex-wrap:wrap;gap:5px 12px;padding-top:10px}nav{width:100%;order:3}#choice{font-size:12px}.brand{font-size:18px}.brand svg{width:30px}nav button{min-height:44px}.controls label{flex-wrap:wrap}.pad,.cap{padding:14px}.controls{gap:12px 16px}th,td{padding:9px 8px}#rats .marker,#effects .marker{width:30%;min-width:110px}th:first-child,td:first-child{padding-left:12px}th:last-child,td:last-child{padding-right:12px}dl{grid-template-columns:1fr;gap:5px}dd{margin-bottom:10px}}
+</style>
+</head>
+<body>
+<header><div class="shell">
+<div class="brand">
+<svg viewBox="0 0 42 36" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+<g transform="rotate(-32 21 18)"><rect x="2" y="6" width="38" height="24" rx="12"/><path d="M8 19c0-6 6-9 6-4v7c0 3 5 3 5 0v-8c0-4 5-4 5 0v7c0 6 8 2 9-5"/></g>
+</svg>MitoCounter</div>
+<nav aria-label="Cohort sections"><button data-section="animals" aria-pressed="true">Paired results</button><button data-section="fields" aria-pressed="false">Fields</button><button data-section="methods" aria-pressed="false">Methods &amp; files</button></nav>
+<span id="choice"></span>
+</div></header>
+<main class="shell">
+<div id="intro" class="row"><div><h1>Paired muscle analysis</h1><p id="subtitle"></p></div>
+<button id="export">Export comparison ↓</button>
+<p id="filterNote" hidden></p></div>
+<div id="splitSummary" hidden>
+  <div class="row"><strong id="splitCounts"></strong><a id="splitReview" target="_blank" rel="noopener">Review split masks ↗</a></div>
+  <p id="splitPolicy"></p>
+  <p id="splitArea"></p>
+</div>
+<div id="quality" hidden><p id="qcNote"></p><a href="qc/index.html">Review fibre masks ↗</a></div>
+<section class="panel" id="settings">
+<div class="controls pad">
+<label>Measurement <select id="metric"></select></label>
+<label>Compartment <select id="compartment"><option value="pooled">Pooled</option><option>SS</option><option>IMF</option></select></label>
+<label id="mixedLabel"><input id="mixed" type="checkbox">Exclude tissue shared by SS and IMF</label>
+</div>
+<p id="scope" aria-live="polite"></p>
+</section>
+<section id="animals">
+<div id="split">
+<div class="panel"><div class="cap"><h2 id="measureTitle"></h2><p>The line connects both muscles from the same rat.</p></div>
+<div class="scroll"><table id="rats"><thead><tr><th>Rat</th><th class="marker"><div id="range" class="axis"></div></th><th class="teal">EOM</th><th class="rust">TA</th><th>EOM − TA</th></tr></thead><tbody></tbody></table></div>
+<p id="metricNote" class="foot"></p></div>
+<div class="panel"><div class="cap"><h2>Paired differences</h2><p id="contrastNote"></p></div>
+<div class="scroll"><table id="effects"><thead><tr><th>Contrast</th><th class="marker"><div id="effectRange" class="axis"></div></th><th>Estimate</th><th>95% interval</th></tr></thead><tbody></tbody></table></div>
+<p class="foot">The interaction compares the DMD and WT mean paired differences. These exploratory intervals use rats as independent observations. A dash indicates an unavailable estimate or interval.</p></div>
+</div>
+<div id="curvePanel" class="panel" hidden>
+ <div class="pad">
+ <div class="row"><h2 id="curveTitle"></h2>
+ <label>Radius <input type="range" min="1" max="20" value="10" id="radius"><output id="rValue" for="radius"></output></label></div>
+ <p>Teal lines show WT and rust lines show DMD. S1 is solid, S2 dashed and S3 dotted. Move the slider to compare the same radius across animals.</p>
+ <div id="plots" class="plots"></div></div>
+ <div class="scroll"><table id="readout"><thead><tr><th>Muscle</th><th>WT S1</th><th>WT S2</th><th>WT S3</th><th>DMD S1</th><th>DMD S2</th><th>DMD S3</th></tr></thead><tbody></tbody></table></div>
+ <p class="foot" id="curveFoot"></p>
+</div>
+<div id="lossPanel" class="panel">
+<div id="lossPreview" class="row"><div><h2 id="lossTitle"></h2><p id="lossNote"></p></div><button id="switchView">Exclude shared tissue</button></div>
+<div class="scroll"><table id="loss"><thead><tr><th>Group</th><th id="groupMean">Rat mean</th><th>Fields</th><th>Eligible profiles</th><th>Fibre (µm²)</th><th>Mitochondria (µm²)</th><th>Profiles lost</th><th>Fibre lost (µm²)</th><th>Mitochondria lost (µm²)</th></tr></thead><tbody></tbody></table></div>
+<p class="foot">The mean gives each rat with an available value equal weight. Field, profile and area columns show totals.</p>
+</div>
+<div class="panel"><div class="cap"><h2>Sampling by rat</h2><p>Select a sample to inspect its fields and masks. Area and counts reflect the active view.</p></div>
+<div class="scroll"><table id="sampling"><thead><tr><th>Rat</th><th>Muscle</th><th>Fields</th><th data-filtered="Saved profiles">Raw profiles</th><th>Eligible</th><th>Fibre (µm²)</th><th>Mitochondria (µm²)</th><th>Density (µm⁻²)</th><th>Fraction</th><th>Spatial profiles</th></tr></thead><tbody></tbody></table></div></div>
+</section>
+<section id="fields" class="panel" hidden>
+<div class="cap"><h2>Field explorer</h2><p>Open a field ID to inspect its image, masks and overlap decisions. Filters here leave the six-rat comparisons unchanged.</p></div>
+<div id="fieldControls" class="controls pad">
+<label>Genotype <select id="genotype"><option value="">All</option><option>WT</option><option>DMD</option></select></label>
+<label>Rat <select id="rat"><option value="">All</option></select></label>
+<label>Muscle <select id="muscle"><option value="">Both</option><option>EOM</option><option>TA</option></select></label>
+<label>Field ID <input id="fieldId" type="search" inputmode="numeric" placeholder="All"></label>
+<label><input id="misses" type="checkbox">Possible owner misses</label>
+<button id="reset">Reset filters</button>
+</div>
+<div class="pad row"><strong id="shown" aria-live="polite"></strong><p>Owner misses flag a farther detection with no foreground support in the nearest image.</p></div>
+<div id="fieldScroll" class="scroll"><table id="fieldTable"><thead><tr><th>Field</th><th>Rat</th><th>Muscle</th><th>Label</th><th data-filtered="Saved">Raw</th><th>Eligible</th><th>Owner misses</th><th>Fibre (µm²)</th><th>Mito. (µm²)</th><th>Lost count</th><th>Lost area (µm²)</th><th id="fieldMetric"></th></tr></thead><tbody></tbody></table></div>
+<p id="noFields" hidden>No matching fields. Change the filters or compartment.</p>
+</section>
+<section id="methods" hidden>
+<div class="panel pad"><h2>Saved measurements</h2>
+<p>Cleaned detections have one row per eligible view. Filter by one view before aggregating. Fraction is stored between 0 and 1. Spatial distances are in µm and areas are in µm².</p>
+<div id="files"></div>
+<p id="sourceNote">All tables come from the selected segmentation. Raw per-instance geometry retains the original pixel units. Each cleaned profile links to its source through field_id and Id.</p></div>
+<div class="panel" hidden id="scalePanel"><div class="cap"><h2>Which scales supported each profile?</h2>
+<p>All fields in the primary analysis. A detection at just one scale is a reason to check the outline. It does not establish a false positive.</p></div>
+<div class="scroll"><table id="scaleSummary"><thead><tr><th>Detected at</th><th data-filtered="Saved">Raw</th><th>Eligible</th><th>Excluded</th><th>Possible owner misses</th></tr></thead><tbody></tbody></table></div>
+<p class="foot">The scale_votes column lists the supporting scales. The outline_scale column identifies the selected source. Owner misses are included in excluded counts.</p></div>
+<div class="panel pad" id="fragmentPanel" hidden>
+ <h2>Profiles excluded for disconnected masks</h2>
+ <p id="fragmentNote" style="margin:8px 0 15px"></p>
+ <div class="controls">
+  <label><input id="tiny" type="checkbox" checked>Largest piece ≥ 99%</label>
+  <label>Profile <select id="fragment" style="max-width:min(330px,60vw)"></select></label>
+  <a id="fragmentLink" target="_blank" rel="noopener">Inspect profile ↗</a>
+ </div>
+</div>
+<div class="panel pad"><h2>How to read the results</h2>
+<dl id="notes"><dt>Acquisition</dt><dd>EOM denotes extraocular muscle and TA denotes tibialis anterior. SS and IMF are corrected acquisition labels. A field label cannot independently establish a profile’s anatomical compartment.</dd>
+<dt>Sampling</dt><dd>Density equals total eligible profiles divided by total unique muscle area for the rat, muscle and compartment. Whole fibre includes nuclei and intracellular abnormalities. Check estimated tissue boundaries against the images.</dd>
+<dt>Sensitivity</dt><dd>Exclude tissue covered by both SS and IMF to remove its area, foreground and eligible centroids together. The original owner stays fixed. Pooled results always include shared tissue once.</dd>
+<dt>Missing values</dt><dd>Fields with valid area and no profiles have zero density. Zero-area fields have unavailable density and fraction. A spatial value can be missing if the boundary or number of neighbours limits measurement.</dd>
+<dt>Uncertainty</dt><dd>Three rats per genotype give imprecise intervals. A difference in differences estimates how the EOM minus TA effect changes between genotypes. Fraction differences are shown in percentage points.</dd>
+</dl></div>
+</section>
+</main>
+<script type="application/json" id="payload">__COHORT_DATA__</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const db=JSON.parse($("payload").textContent);
+const early=db.diagnostics.early_filter;
+const regular=db.diagnostics.regular;
+const filePrefix=regular?db.candidate+"-regular_":early?db.candidate+"-filtered_":"";
+const metrics={
+  density:["Profile density","profiles/µm²"],
+  fraction:["Mitochondrial area fraction","%"],
+  profile_area_um2:["Profile area","µm²"],
+  corrected_area_um2:["Minor-axis equivalent area","µm²"],
+  major_um:["Major axis","µm"],minor_um:["Minor axis","µm"],feret_um:["Minimum Feret diameter","µm"],
+  elongation:["Elongation",""],circularity:["Circularity",""],solidity:["Solidity",""],
+  nnd_um:["Nearest neighbour","µm"],nnd3_um:["Third neighbour","µm"],nnd5_um:["Fifth neighbour","µm"],
+  voronoi_um2:["Voronoi cell area","µm²"],voronoi_cv:["Voronoi coefficient of variation",""],
+  ripley_l_integral_um2:["Ripley L deviation integral","µm²"],
+  pair_correlation_integral_um:["Pair correlation deviation integral","µm"]
+};
+const labels={
+  "measurements.csv":early?"Saved profiles":"Raw profiles","measurements_cleaned.csv":"Cleaned profiles","fields.csv":"Fields",
+  "animals.csv":"Rat summaries","paired.csv":"Paired values","contrasts.csv":"Estimates and intervals",
+  "spatial.csv":"Spatial curves","diagnostics.json":"Diagnostics"
+};
+if(db.fragments?.length){
+  labels["disconnected_qc.csv"]="Disconnected masks";
+  $("fragmentPanel").hidden=false;
+  const all=db.fragments,tiny=all.filter(r=>r[3]>=.99);
+  $("fragmentNote").textContent=all.length.toLocaleString("en-US")+" profiles were excluded solely because their masks had disconnected pieces. For "+
+    tiny.length.toLocaleString("en-US")+", one piece held at least 99% of the mask. All remain excluded. The 99% cutoff only filters this review list.";
+  function choose(){
+    const list=$("tiny").checked?tiny:all;
+    $("fragment").replaceChildren(...list.map(([i,id,px,f])=>new Option("Field "+i+" · #"+id+" · "+px+" px outside main piece",i+"/"+id)));
+    $("fragmentLink").hidden=!list.length;
+    $("fragmentLink").href="fields/index.html#"+$("fragment").value;
+  }
+  $("tiny").checked=!!tiny.length;
+  $("tiny").onchange=choose;
+  $("fragment").onchange=()=>$("fragmentLink").href="fields/index.html#"+$("fragment").value;
+  choose();
+}
+if(db.qc){
+  labels["tissue_qc.csv"]="Fibre mask checks";
+  $("quality").hidden=false;
+  $("qcNote").textContent=db.diagnostics.primary_profiles.toLocaleString("en-US")+" eligible profiles · "+
+    db.qc.flagged+" fibre masks flagged for inspection · "+db.qc.reviewed+" reviewed masks applied";
+}
+const notes={coverage:"Overlap ownership",shape:"Shape checks",owner_support:"Review flags",fraction:"Area fraction",spatial:"Spatial analysis",contrasts:"Intervals"};
+if(db.diagnostics.methods.regular)notes.regular="Split rule";
+const ordered=["WT_S1","WT_S2","WT_S3","DMD_S1","DMD_S2","DMD_S3"];
+const ratLabel=rat=>rat.replace("_"," ");
+const sum=(rows,key)=>rows.reduce((total,row)=>total+row[key],0);
+const format=(v,places=3)=>v==null?"—":Math.abs(v)>0&&Math.abs(v)<.5*Math.pow(10,-places)?v.toPrecision(2):v.toFixed(places);
+const area=v=>format(v,2);
+const pct=v=>v==null?"—":format(v*100,2)+"%";
+const show=v=>v==null?"—":$("metric").value==="fraction"?format(v*100,2):format(v);
+const cells=values=>values.map(v=>"<td>"+v+"</td>").join("");
+const body=(id,lines)=>$(id).tBodies[0].innerHTML=lines.map(r=>"<tr>"+r+"</tr>").join("");
+if(db.support){
+  $("scalePanel").hidden=false;
+  body("scaleSummary",Object.entries(db.support).map(([k,s])=>cells([
+    k.split("|").map(x=>x+"×").join(" and "),s.raw,s.kept,s.raw-s.kept,s.misses
+  ])));
+}
+const option=(select,text,value)=>$(select).append(new Option(text,value));
+for(const [k,[name]] of Object.entries(metrics))option("metric",name,k);
+for(const [key,name] of Object.entries(labels)){
+  const a=document.createElement("a");
+  a.download=filePrefix+key;a.href=db.source+"/"+key;a.textContent=name+" ↓";a.className="download";$("files").appendChild(a);
+  if(key==="diagnostics.json"&&location.protocol==="file:"){
+    a.href=URL.createObjectURL(new Blob([db.diagnosticsFile],{type:"application/json"}));
+  }
+}
+for(const [key,name] of Object.entries(notes)){
+  const term=document.createElement("dt"),meaning=document.createElement("dd");
+  term.textContent=name;meaning.textContent=db.diagnostics.methods[key];$("notes").append(term,meaning);
+}
+$("choice").textContent=db.candidate.split("-").map(x=>x+"×").join(" + ")+(early?" · Filtered":"");
+$("subtitle").textContent="DMD_1X  ·  "+(early?"":"22 December 2026  ·  ")+"6 rats  ·  "+db.diagnostics.fields+" fields  ·  "+
+  db.diagnostics.raw_profiles.toLocaleString("en-US")+(early?" profiles after filtering":" raw profiles");
+if(early){
+  document.title+=regular?" · 20% split rule":" · Filtered";
+  $("filterNote").hidden=false;
+  $("filterNote").textContent="The "+early.mode+" filter removed "+early.removed.toLocaleString("en-US")+
+    " likely false positives immediately after segmentation, before saving masks or measurements. AI reviewed the crops without new expert validation.";
+  for(const heading of document.querySelectorAll("th[data-filtered]"))heading.textContent=heading.dataset.filtered;
+  $("sourceNote").textContent="All counts and files reflect the early filter ("+early.run+"). The raw_count and raw_profiles values count saved profiles before eligibility checks. Geometry uses the original pixel units. Link profiles by field_id and Id.";
+}
+if(regular){
+  const number=n=>n.toLocaleString("en-US");
+  $("choice").textContent=db.candidate.split("-").map(x=>x+"×").join(" + ")+" · 20% split rule";
+  $("splitReview").href=location.protocol==="file:"?"../components/index.html":"http://127.0.0.1:8771/";
+  $("splitSummary").hidden=false;
+  $("splitCounts").textContent=number(regular.eligible)+" eligible profiles · "+
+    number(regular.mainAdded)+" main pieces and "+number(regular.extraAdded)+" smaller pieces newly eligible";
+  const criteria=["more than 20% of the original mask area"];
+  if(regular.solidity)criteria.push("solidity ≥ "+regular.solidity);
+  if(regular.circularity)criteria.push("circularity ≥ "+regular.circularity);
+  if(regular.excludeEnclosed)criteria.push("no enclosure by another mask");
+  $("splitPolicy").textContent=(regular.restrictMain?"All pieces":"All pieces except the largest")+
+    " must meet every condition ("+criteria.join(", ")+"). Each saved piece then undergoes the usual eligibility checks.";
+  $("splitArea").textContent="The split rule removed "+number(regular.discarded)+
+    " pieces from the masks and the area calculation. The earlier false-positive review did not cover newly eligible pieces.";
+  $("sourceNote").textContent="The tables use the masks after filtering and splitting. The raw_count and raw_profiles values count saved pieces before eligibility checks. Match pieces by field_id and Id. Geometry in the saved profile table uses native pixels.";
+  $("scalePanel").querySelector("h2").textContent="Which scales supported the original masks?";
+  $("scalePanel").querySelector(".cap p").textContent="Counts refer to saved pieces in the primary analysis. Each piece inherits the original mask’s scale votes. Agreement across scales does not confirm the individual piece.";
+  $("scaleSummary").querySelector("th").textContent="Parent detected at";
+  $("scalePanel").querySelector(".foot").textContent="The scale_votes and outline_scale columns describe the parent mask before splitting. Owner misses are included in excluded counts.";
+}
+let tab="animals",activePairs=[],activeFields=[],currentView="pooled",currentMetric="density";
+function setTab(name){
+  tab=name;
+  document.querySelectorAll("nav button").forEach(button=>{
+    button.setAttribute("aria-pressed",button.dataset.section===name);
+    $(button.dataset.section).hidden=button.dataset.section!==name;
+  });
+  $("settings").hidden=$("export").hidden=name==="methods";
+  $("export").textContent=name==="fields"?"Export filtered fields ↓":"Export comparison ↓";
+  if(name==="fields")renderFields();else $("export").disabled=false;
+}
+document.querySelectorAll("nav button").forEach(button=>button.onclick=()=>setTab(button.dataset.section));
+function within(r){return r.view===currentView&&r.compartment===$("compartment").value}
+function dot(tag,v,pos){
+  return v==null?"":"<"+tag+" style='left:"+pos(v)+"%'></"+tag+">";
+}
+function segment(a,b,pos){
+  if(a==null||b==null)return "";
+  return "<span style='left:"+pos(Math.min(a,b))+"%;width:"+Math.abs(pos(a)-pos(b))+"%'></span>";
+}
+function drawAnimals(){
+  const [name,unit]=metrics[currentMetric],suffix=unit?" ("+unit+")":"";
+  $("measureTitle").textContent=name+suffix;
+  $("fieldMetric").textContent=name+suffix;
+  const rows=db.paired.filter(r=>within(r)&&r.metric===currentMetric);
+  activePairs=rows.sort((a,b)=>ordered.indexOf(a.rat)-ordered.indexOf(b.rat));
+  const values=rows.flatMap(r=>[r.eom,r.ta]).filter(Number.isFinite);
+  let min=Math.min(...values),max=Math.max(...values);
+  if(min===max){const pad=Math.abs(min)*.05||.1;min-=pad;max+=pad}
+  const pos=x=>100*(x-min)/(max-min||1);
+  $("range").innerHTML=values.length?"<span>"+show(min)+"</span><span>"+show(max)+"</span>":"No values";
+  body("rats",rows.map(r=>cells([ratLabel(r.rat)])+
+    "<td class='marker'><div class='rail' aria-hidden='true'>"+segment(r.eom,r.ta,pos)+dot("i",r.eom,pos)+dot("b",r.ta,pos)+"</div></td>"+
+    cells([show(r.eom),show(r.ta),show(r.difference)])));
+  const effects=db.contrasts.filter(r=>within(r)&&r.metric===currentMetric);
+  const deltaUnit=currentMetric==="fraction"?"percentage points":unit;
+  $("contrastNote").textContent="EOM minus TA"+(deltaUnit?" in "+deltaUnit:"")+". The dashed line marks zero.";
+  const bound=Math.max(0,...effects.flatMap(r=>[r.estimate,r.lower95,r.upper95]).filter(Number.isFinite).map(Math.abs))||1;
+  const scale=x=>50+50*x/bound;
+  $("effectRange").innerHTML="<span>"+show(-bound)+"</span><span>0</span><span>"+show(bound)+"</span>";
+  body("effects",effects.map(r=>{
+    const interaction=r.contrast==="DMD-WT";
+    const name=interaction?"Interaction":r.contrast;
+    const sub=interaction?"DMD − WT":"n = "+(r.n_wt+r.n_dmd);
+    const interval=r.lower95==null?"—":show(r.lower95)+" to "+show(r.upper95);
+    return cells([name+"<small>"+sub+"</small>"])+
+      "<td class='marker'><div class='rail' aria-hidden='true'>"+segment(r.lower95,r.upper95,scale)+dot("b",r.estimate,scale)+"</div></td>"+
+      cells([show(r.estimate),interval]);
+  }));
+  let note="Each value is the mean across eligible profiles for one rat and muscle.";
+  if(currentMetric==="density")note="Eligible profiles divided by unique fibre area. Each animal contributes one value per muscle.";
+  if(currentMetric==="fraction")note=(regular?"Foreground after removing discarded pieces":"Foreground")+" as a percentage of unique fibre area. Differences are percentage points.";
+  if(currentMetric.startsWith("nnd"))note="Means exclude distances that extend beyond the observed tissue boundary.";
+  if(currentMetric==="voronoi_cv")note="Sample standard deviation divided by the mean area of clipped Voronoi cells.";
+  if(currentMetric.includes("integral"))note="A missing value indicates insufficient support across the common 0–2 µm radius range.";
+  $("metricNote").textContent=note;
+}
+function drawCurves(){
+  const active=currentMetric.includes("integral");
+  $("curvePanel").hidden=!active;
+  if(!active)return;
+  const isL=currentMetric.startsWith("ripley");
+  const idx=Number($("radius").value),r=idx/10;
+  const measure=d=>!d||d.exposure<=0?null:isL?d.ripley_l_um-d.radius_um:d.pair_correlation;
+  const ref=isL?0:1;
+  const series=db.spatial.filter(within);
+  const values=series.map(measure).filter(Number.isFinite);
+  const base=Math.min(ref,...values),top=Math.max(ref,...values);
+  const pad=.08*(top-base||1),min=base-pad,max=top+pad;
+  const x=v=>52+430*v/2,y=v=>174-158*(v-min)/(max-min);
+  $("curveTitle").textContent=isL?"Ripley’s L(r) − r (µm)":"Pair correlation g(r)";
+  $("rValue").textContent=r.toFixed(1)+" µm";
+  $("curveFoot").textContent=(isL?"Values show the departure of L from the radius.":"Each value uses a 0.1 µm annulus ending at the selected radius.")+
+    " Only centres with a fully observed disk contribute. Gaps indicate insufficient spatial coverage.";
+  const rows=[];
+  $("plots").replaceChildren();
+  for(const muscle of ["EOM","TA"]){
+    const readings=[];
+    let svg='<svg viewBox="0 0 500 206" role="img" aria-label="'+muscle+' spatial curves by rat">';
+    for(const v of [base,(top+base)/2,top].filter((v,i,a)=>a.indexOf(v)===i)){
+      svg+='<path d="M52 '+y(v)+' H482" stroke="#dee6ec"/><text x="44" y="'+(y(v)+4)+'" text-anchor="end" font-size="11" fill="#51687a">'+v.toFixed(2)+'</text>';
+    }
+    for(const v of [0,.5,1,1.5,2])svg+='<text x="'+x(v)+'" y="195" text-anchor="middle" fill="#51687a" font-size="11">'+v+(v===2?" µm":"")+'</text>';
+    svg+='<path d="M52 '+y(ref)+' H482" stroke="#788a97" stroke-dasharray="4 4"/><path d="M'+x(r)+' 12 V174" stroke="#546577"/>';
+    for(const [j,rat] of ordered.entries()){
+      const color=j<3?"#086c64":"#ac431d";
+      const line=series.filter(d=>d.muscle===muscle&&d.rat===rat).sort((a,b)=>a.radius_um-b.radius_um);
+      let path="",cmd="M";
+      for(const d of line){
+        const val=measure(d);
+        if(val==null){cmd="M";continue;}
+        path+=cmd+x(d.radius_um)+" "+y(val);cmd="L";
+      }
+      const v=measure(line[idx-1]);
+      readings.push('<span style="color:'+color+'">'+format(v)+'</span>');
+      svg+='<path d="'+path+'" stroke="'+color+'" stroke-width="1.8" opacity=".8" fill="none" stroke-dasharray="'+["none","7 3","2 2"][j%3]+'"><title>'+ratLabel(rat)+'</title></path>';
+      if(v!=null)svg+='<circle cx="'+x(r)+'" cy="'+y(v)+'" r="3.5" stroke="white" fill="'+color+'"><title>'+ratLabel(rat)+' · '+format(v)+'</title></circle>';
+    }
+    const card=document.createElement("div");
+    card.innerHTML="<h3>"+muscle+"</h3>"+svg+"</svg>";
+    $("plots").append(card);rows.push(cells([muscle,...readings]));
+  }
+  body("readout",rows);
+}
+$("radius").oninput=drawCurves;
+function drawSampling(){
+  const cohort=db.animals.filter(within).sort((a,b)=>ordered.indexOf(a.rat)-ordered.indexOf(b.rat)||a.muscle.localeCompare(b.muscle));
+  const sensitivity=currentView==="sensitivity",pooled=currentView==="pooled";
+  $("lossTitle").textContent=pooled?"Unique tissue by group":"Effect of excluding shared tissue";
+  $("lossNote").textContent=pooled?"Shared tissue contributes once. Choose SS or IMF to compare exclusions.":sensitivity?
+    "Counts and areas reflect the exclusion. Losses are relative to the primary view.":
+    "Current totals include shared tissue once. The last three columns preview what exclusion would remove.";
+  $("switchView").hidden=pooled;
+  $("groupMean").textContent="Mean "+metrics[currentMetric][0].toLowerCase()+(metrics[currentMetric][1]?" ("+metrics[currentMetric][1]+")":"");
+  $("loss").querySelectorAll("thead th:nth-last-child(-n+3)").forEach(th=>th.hidden=pooled);
+  $("switchView").textContent=sensitivity?"Restore shared tissue":"Exclude shared tissue";
+  const lines=[];
+  for(const g of ["WT","DMD"])for(const m of ["EOM","TA"]){
+    const group=r=>r.genotype===g&&r.muscle===m;
+    const rows=cohort.filter(group);
+    const alt=db.animals.filter(r=>group(r)&&r.compartment===$("compartment").value&&r.view==="sensitivity");
+    const valid=rows.filter(r=>Number.isFinite(r[currentMetric]));
+    const mean=valid.length?show(sum(valid,currentMetric)/valid.length):"—";
+    const losses=pooled?[]:[sum(alt,"lost_count"),area(sum(alt,"lost_area_um2")),area(sum(alt,"lost_mito_um2"))];
+    lines.push(cells([g+" · "+m,mean,sum(rows,"field_count"),sum(rows,"count"),area(sum(rows,"area_um2")),
+      area(sum(rows,"mito_um2")),...losses]));
+  }
+  body("loss",lines);
+  body("sampling",cohort.map(r=>cells([
+    "<a href='#fields' data-rat='"+r.rat+"' data-muscle='"+r.muscle+"'>"+ratLabel(r.rat)+" ↗</a>",
+    r.muscle,r.field_count,r.raw_count,r.count,area(r.area_um2),area(r.mito_um2),format(r.density),pct(r.fraction),r.spatial_count
+  ])));
+  $("sampling").querySelectorAll("a").forEach(a=>a.onclick=e=>{
+    e.preventDefault();clearFilters();$("genotype").value=a.dataset.rat.split("_")[0];ratOptions();
+    $("rat").value=a.dataset.rat;$("muscle").value=a.dataset.muscle;setTab("fields");window.scrollTo(0,0);
+  });
+}
+function ratOptions(){
+  const before=$("rat").value;
+  $("rat").options.length=1;
+  for(const rat of ordered)if(!$("genotype").value||rat.startsWith($("genotype").value+"_"))option("rat",ratLabel(rat),rat);
+  $("rat").value=before;if($("rat").selectedIndex<0)$("rat").value="";
+}
+function clearFilters(){
+  for(const id of ["genotype","muscle","rat","fieldId"])$(id).value="";
+  $("misses").checked=false;ratOptions();
+}
+function renderFields(){
+  activeFields=db.fields.filter(r=>within(r)&&
+    ["genotype","muscle","rat"].every(k=>!$(k).value||$(k).value===r[k])&&
+    (!$("fieldId").value.trim()||Number($("fieldId").value)===r.field_id)&&
+    (!$("misses").checked||r.owner_misses>0)).sort((a,b)=>a.field_id-b.field_id);
+  body("fieldTable",activeFields.map(r=>cells([
+    "<a href='fields/index.html#"+r.field_id+"' target='_blank' rel='noopener'>"+String(r.field_id).padStart(3,"0")+" ↗</a>",
+    ratLabel(r.rat),r.muscle,r.acquisition,r.raw_count,r.count,r.owner_misses,area(r.area_um2),area(r.mito_um2),r.lost_count,
+    area(r.lost_area_um2),show(r[currentMetric])])));
+  $("fieldScroll").scrollTop=0;
+  $("shown").textContent=activeFields.length+" fields · "+sum(activeFields,"count")+" profiles · "+area(sum(activeFields,"area_um2"))+" µm²";
+  $("noFields").hidden=activeFields.length>0;
+  $("export").disabled=activeFields.length===0;
+}
+function refresh(){
+  const pooled=$("compartment").value==="pooled";
+  if(pooled)$("mixed").checked=false;
+  $("mixed").disabled=pooled;
+  currentView=pooled?"pooled":$("mixed").checked?"sensitivity":"primary";
+  currentMetric=$("metric").value;
+  $("scope").textContent=pooled?"Both compartments, with shared tissue counted once. Select SS or IMF to examine shared tissue.":$("mixed").checked?
+    "Sensitivity view. All tissue shared by SS and IMF is excluded. The original owner stays fixed.":
+    "Primary view. The nearest covering field supplies the corrected acquisition label.";
+  drawAnimals();drawCurves();drawSampling();setTab(tab);
+}
+$("export").onclick=()=>{
+  const rows=tab==="fields"?activeFields:activePairs;
+  if(!rows.length)return;
+  const keys=Object.keys(rows[0]);
+  const quote=v=>'"'+String(v??"").replaceAll('"','""')+'"';
+  const lines=[keys.join(","),...rows.map(r=>keys.map(k=>quote(r[k])).join(","))];
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([lines.join("\r\n")+"\r\n"],{type:"text/csv;charset=utf-8"}));
+  a.download=filePrefix+[tab,$("compartment").value,currentView,currentMetric].join("_")+".csv";
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+$("switchView").onclick=()=>{$("mixed").checked=!$("mixed").checked;refresh()};
+for(const id of ["metric","compartment","mixed"])$(id).onchange=refresh;
+$("genotype").onchange=()=>{ratOptions();renderFields()};
+for(const id of ["rat","muscle","misses"])$(id).onchange=renderFields;
+$("fieldId").oninput=renderFields;
+$("reset").onclick=()=>{clearFilters();renderFields()};
+ratOptions();refresh();
+</script>
+</body>
+</html>
+

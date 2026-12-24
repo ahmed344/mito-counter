@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MitoCounter · Field explorer</title>
+<style>
+:root{font:14px/1.45 Inter,"Segoe UI",Arial,"Liberation Sans",system-ui,sans-serif;color:#142739;background:#f3f6f8;
+  --line:#d5dfe6;--teal:#086c64;--nav:#102434;--muted:#54697a;font-variant-numeric:tabular-nums}
+*{box-sizing:border-box}body,h1,h2,p{margin:0}h1{font-size:23px;letter-spacing:-.7px}h2{font-size:16px}
+header{background:var(--nav);color:white}header a{color:#5ff4d1}header strong{font-size:20px;letter-spacing:-.7px}
+header svg{height:36px;width:40px;color:#5ff4d1}
+main,.head{max-width:1700px;margin:auto;padding:14px clamp(12px,3vw,54px)}
+.row,.head,.toolbar,.layers{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.spread,.head{justify-content:space-between}a{color:var(--teal);font-weight:600;text-underline-offset:3px}
+.sub,small{font-size:12px;color:var(--muted)}
+button,select{font:inherit;font-weight:600;color:inherit;background:white;min-height:34px;
+  border:1px solid var(--line);border-radius:7px;cursor:pointer;padding:5px 10px}
+button:hover:enabled,select:hover{border-color:var(--teal);background:#edfaf6}
+button:disabled,select:disabled{opacity:.55;cursor:default}
+button[aria-pressed=true]{color:white;background:var(--teal);border-color:var(--teal)}
+button[aria-pressed=true]:hover:enabled{background:#086058}
+:focus-visible{outline:3px solid #21bfae;outline-offset:2px}
+.work{display:grid;grid-template-columns:minmax(0,1fr) minmax(314px,28%);gap:17px;margin:14px 0}
+.panel{min-width:0;background:white;overflow:hidden;border:1px solid var(--line);border-radius:12px}
+.toolbar,.layers{padding:10px 14px;justify-content:space-between}
+.toolbar button{min-width:34px}.layers{justify-content:flex-start;gap:8px 17px;font-size:13px}
+.layers label{display:flex;align-items:center;gap:4px;cursor:pointer}
+input{accent-color:var(--teal);margin:0}.dot{display:inline-block;width:11px;height:11px;border-radius:3px}
+#stage{position:relative;background:#0f1b23;height:clamp(440px,calc(100dvh - 301px),900px)}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+#notice{position:absolute;inset:0;display:grid;place-items:center;color:#fff;text-align:center;padding:15px}
+[hidden]{display:none!important}.hint{padding:0 14px 12px}.pad{padding:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px 16px}
+.grid strong{display:block;font-size:22px;letter-spacing:-.5px}
+.rule{border-top:1px solid var(--line)}.warn{color:#87540a;background:#fff3dc;padding:8px 12px;font-size:13px}
+.callout{background:#eff7f7;padding:12px 14px;font-size:13px;min-height:76px}
+.callout b{font-size:15px}.callout p{margin-top:4px}
+.links{font-size:13px;margin-top:8px}.links a{margin-left:7px}
+aside{display:flex;flex-direction:column}.strip{padding:11px 14px}
+#profiles{flex:auto;min-height:155px;height:1px;overflow:auto;scrollbar-gutter:stable}
+#profiles button{display:grid;grid-template-columns:13px 36px 1fr;gap:5px;align-items:center;text-align:left;
+  font-size:13px;width:100%;border:0;border-bottom:1px solid #edf2f5;border-radius:0;padding:9px 14px}
+#profiles button span:last-child{font-weight:480}
+#profiles .selected{background:#fff5cb;box-shadow:inset 4px 0 #e7af00}
+details{padding:13px 16px}summary{cursor:pointer;font-weight:650}details p{max-width:94ch;margin-top:10px}
+#zoom{min-width:48px;text-align:center}.heading{margin-bottom:3px}
+@media(max-width:900px){.work{grid-template-columns:1fr}#stage{height:clamp(340px,69vw,600px)}
+  #profiles{height:250px;flex:none}.grid{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:540px){.grid{grid-template-columns:1fr 1fr}.toolbar,.pad{padding:10px}
+  .row,.head{gap:6px}button,select{font-size:13px;padding:5px 7px}.head small{display:none}
+  #stage{height:90vw}.toolbar .row{justify-content:space-between;width:100%}#field{max-width:73vw}}
+</style>
+</head>
+<body>
+<header><div class="head"><div class="row">
+  <svg viewBox="0 0 42 36" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+    <g transform="rotate(-32 21 18)"><rect x="2" y="6" width="38" height="24" rx="12"/><path d="M8 19c0-6 6-9 6-4v7c0 3 5 3 5 0v-8c0-4 5-4 5 0v7c0 6 8 2 9-5"/></g>
+  </svg><strong>MitoCounter</strong> · Field explorer</div>
+  <a href="../index.html">← Cohort results</a></div></header>
+<main>
+<div class="row spread">
+  <div><h1 id="heading" class="heading">Field review</h1><p class="sub" id="caption"></p></div>
+  <div class="row">
+    <select id="scope" aria-label="Filter fields"><option value="">All fields</option>
+      <option value="flagged">Tissue flags</option><option value="mixed">SS–IMF overlap</option>
+      <option value="missed">No owner detection</option></select>
+    <div class="row"><button id="prev" aria-label="Previous field">←</button>
+    <select id="field" aria-label="Field"></select><button id="next" aria-label="Next field">→</button></div>
+  </div>
+</div>
+<div class="work">
+  <section class="panel" aria-label="Image and overlays">
+    <div class="toolbar">
+      <div class="row"><button id="primary" aria-pressed="true">Primary</button>
+        <button id="sensitivity" aria-pressed="false">Exclude mixed area</button></div>
+      <div class="row"><button id="native" aria-pressed="false">Native only</button>
+        <button id="minus" aria-label="Zoom out">−</button><span id="zoom">100%</span>
+        <button id="plus" aria-label="Zoom in">+</button><button id="fit">Fit</button></div>
+    </div>
+    <div id="stage"><canvas id="canvas" tabindex="0" aria-label="Native image with profile masks. Choose any profile from the adjacent list."></canvas>
+      <div id="notice" role="status">Loading image…</div></div>
+    <div class="layers" id="layers">
+      <label><input id="kept" type="checkbox" checked><i class="dot" style="background:#13cca1"></i>Kept</label>
+      <label><input id="excluded" type="checkbox" checked><i class="dot" style="background:#ff7164"></i>Excluded</label>
+      <label><input id="background" type="checkbox" checked><i class="dot" style="background:#a586ff"></i>Background</label>
+      <label><input id="ownership" type="checkbox" checked><i class="dot" style="background:#429bff"></i>Other owner</label>
+      <label><input id="mixed" type="checkbox" checked><i class="dot" style="background:#ffbc37"></i>SS–IMF</label>
+    </div>
+    <p class="sub hint">Click a profile to inspect it. Drag to pan and scroll to zoom. Dashed lines mark neighbouring frames.</p>
+  </section>
+  <aside class="panel" aria-label="Field measurements">
+    <div class="pad">
+      <div class="grid">
+        <div><small id="countLabel">Kept / detected</small><strong id="counts">—</strong></div>
+        <div><small>Fibre area · µm²</small><strong id="area">—</strong></div>
+        <div><small>Profiles / µm²</small><strong id="density">—</strong></div>
+        <div><small>Mitochondrial area</small><strong id="fraction">—</strong></div>
+      </div>
+      <p class="links" id="links"></p>
+    </div>
+    <div class="warn" id="flags" hidden></div>
+    <div id="detail" class="rule callout" aria-live="polite"></div>
+    <div class="row spread strip rule"><h2>Profiles</h2>
+      <select id="filter" aria-label="Filter profiles"><option value="all">All profiles</option>
+        <option value="kept">Kept only</option><option value="excluded">Excluded only</option></select>
+    </div>
+    <div class="rule" id="profiles"></div>
+  </aside>
+</div>
+<details class="panel"><summary>How to read this field</summary>
+<p id="filterNote" hidden></p>
+<p id="splitNote" hidden></p>
+<p>Each image is the lossless 8-bit display conversion of one DM3 field. The colours show the complete instance masks. Yellow highlights your selection. Primary counts retain profiles whose centroids lie in fibre tissue and belong to this field, after shape checks.</p>
+<p>The fibre mask keeps nuclei and vacuoles. It estimates the external margin from brightness, texture and border contact. Check dark margins and pale spaces near the edge. A flag invites review and does not remove a field.</p>
+<p>Blue marks locations closer to a neighbouring image centre. An instance seen only in the farther image still drops out of counts. The owner support percentage measures how much of its projected mask overlaps any mitochondrial foreground in the assigned image.</p>
+<p>Amber marks locations covered by both SS and IMF fields. Excluding mixed area removes those locations from the denominator and excludes profiles with centroids there. Ownership stays fixed. The area fraction uses all mitochondrial foreground inside the eligible fibre area, including incomplete profiles. A dash means no estimate is available.</p>
+</details>
+</main>
+<script src="fields.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), canvas=$('canvas'), ctx=canvas.getContext('2d');
+if(DATA.early_filter){
+  document.title+=DATA.regular?' · 20% split rule':' · Filtered';
+  $('countLabel').textContent='Kept / saved';
+  $('filterNote').hidden=false;
+  $('filterNote').textContent='This view shows only profiles saved after the '+DATA.early_filter.mode+
+    ' filter. Excluded profiles failed later eligibility checks. The early filter removed '+
+    DATA.early_filter.removed.toLocaleString('en-US')+' likely false positives across the cohort based on AI crop review without new expert validation.';
+}
+if(DATA.regular){
+  $('filter').append(new Option('Newly eligible','added'),new Option('All split pieces','split'));
+  $('splitNote').hidden=false;
+  $('splitNote').textContent='The 20% rule removes discarded pieces from the displayed foreground and the area fraction. Scale votes refer to the original mask. Newly eligible pieces still need review for false positives. Select any split piece to see its original mask.';
+}
+const layer=document.createElement('canvas'), overlay=layer.getContext('2d');
+const names={edge:'Touches frame edge',axis_size:'Below axis threshold',disconnected:'Disconnected mask',
+  mixed:'SS–IMF overlap',outside_tissue:'Outside fibre',nonowner:'Other field owns centroid',
+  owner_miss:'No foreground in owning field',check_boundary:'Check fibre boundary',low_texture:'Low texture',
+  large_pale_interior:'Large pale area',ambiguous_border:'Ambiguous border',large_exclusion:'Large excluded area'};
+const fields=new Map(DATA.fields.map(f=>[f.id,f])), opt=(value,text)=>new Option(text,value);
+const format=(v,n)=>v==null?'—':v.toFixed(n), reason=p=>p[view].split('|').filter(Boolean).map(s=>names[s]||s).join(' · ')||'Kept';
+let data, picture, masks, areas, records, selected, choice, available, view='primary', mode=false;
+let anchor, scale=1, dx=0, dy=0, task=0, frame;
+const checked=id=>$(id).checked;
+function populate(){
+  const key=$('scope').value;
+  available=DATA.fields.filter(f=>!key||f[key]);
+  $('field').replaceChildren(...available.map(f=>opt(f.id,'#'+f.id+' · '+f.name)));
+}
+function navigate(){
+  const [id,profile]=location.hash.slice(1).split("/").map(Number);
+  if(!fields.has(id)){location.replace('#'+DATA.fields[0].id);return}
+  if(!available.some(f=>f.id===id)){$('scope').value='';populate()}
+  $('field').value=id;
+  const index=$('field').selectedIndex;
+  $('prev').disabled=index<=0;$('next').disabled=index>=available.length-1;
+  if(choice===id){if(data&&records.has(profile))inspect(records.get(profile),true);return}
+  choice=id;data=null;selected=null;picture=null;frame=null;anchor=null;delete document.body.dataset.loaded;
+  $('notice').hidden=false;$('notice').textContent='Loading image…';
+  $('heading').textContent='Field '+id+' · '+fields.get(id).name;
+  $('caption').textContent='DMD 1× repeat · Downsampling '+DATA.candidate.split('-').join('× + ')+'×'+(DATA.regular?' · 20% split rule':DATA.early_filter?' · Filtered':'');
+  $('profiles').replaceChildren();$('flags').hidden=true;$('detail').textContent='';$('links').textContent='';
+  for(const key of ['counts','area','density','fraction'])$(key).textContent='—';
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  const script=document.createElement('script'), img=new Image();
+  function fail(){if(choice===id)$('notice').textContent='Field assets unavailable. Check the images folder.'}
+  script.src='images/'+id+'.js';script.onerror=fail;script.onload=()=>script.remove();
+  img.onload=()=>{if(choice===id){picture=img;ready()}};img.onerror=fail;
+  img.src='images/'+id+'.png';document.head.append(script);
+}
+function fieldData(d){if(choice===d.id){frame=d;ready()}}
+function runs(s){
+  const b=atob(s), bytes=new Uint8Array(b.length);
+  for(let i=0;i<b.length;i++)bytes[i]=b.charCodeAt(i);
+  return new Uint16Array(bytes.buffer);
+}
+function ready(){
+  if(!frame||!picture)return;
+  data=frame;masks=runs(data.labels);areas=runs(data.planes);
+  records=new Map(data.profiles.map(p=>[p.id,p]));
+  layer.width=picture.width;layer.height=picture.height;
+  $('flags').hidden=!data.flags.length;
+  $('flags').textContent='Review tissue · '+data.flags.map(s=>names[s]||s).join(' · ');
+  $('links').textContent=data.direct.length?'Direct overlaps':'No direct overlaps';
+  for(const id of data.direct){
+    const a=document.createElement('a');a.textContent='#'+id;a.href='#'+id;a.title=fields.get(id).name;
+    $('links').append(a);
+  }
+  $('notice').hidden=true;$('profiles').scrollTop=0;
+  fit();update();document.body.dataset.loaded=data.id;
+  const chosen=Number(location.hash.split("/")[1]);
+  if(records.has(chosen))inspect(records.get(chosen),true);
+}
+function visibleProfile(p){
+  const filter=$('filter').value;
+  if(filter==='split')return p.parts>1;
+  if(filter==='added')return p.parts>1&&!p[view];
+  return filter==='all'||filter===(p[view]?'excluded':'kept');
+}
+function update(){
+  if(!data)return;
+  const v=data.views[view], p=selected;
+  $('counts').textContent=v.count+' / '+v.raw_count;
+  $('area').textContent=format(v.area_um2,2);
+  $('density').textContent=format(v.density,3);
+  $('fraction').textContent=v.fraction==null?'—':(100*v.fraction).toFixed(2)+'%';
+  $('detail').textContent=view==='primary'?'Select a profile to see its size, source scale and eligibility.':
+    'Mixed SS–IMF coverage is excluded from counts and fibre area.';
+  if(p){
+    const title=document.createElement('b');title.textContent='#'+p.id+' · '+reason(p);
+    $('detail').replaceChildren(title);
+    function note(s){const line=document.createElement('p');line.textContent=s;$('detail').append(line)}
+    note('Area '+format(p.area,4)+' µm² · Min. Feret '+format(p.feret,3)+' µm');
+    if(p.parts>1&&DATA.regular){
+      note((p.rank===1?'Main piece':'Piece '+p.rank+' by area')+' of '+p.parts+' · Parent #'+p.parent+
+        ' detected at '+p.votes.join('×, ')+'×');
+      const a=document.createElement('a');
+      const base=location.protocol==='file:'?'../../components/index.html':'http://127.0.0.1:8771/';
+      a.href=base+'#'+choice+'/'+p.parent;a.target='_blank';a.rel='noopener';a.textContent='Review original mask ↗';
+      const line=document.createElement('p');line.append(a);$('detail').append(line);
+    }else if(p.source)note('Mask from '+p.source+'× · Detected at '+p.votes.join('×, ')+'×');
+    if(p.owner!==choice){
+      const a=document.createElement('a');a.href='#'+p.owner;a.textContent='Owner #'+p.owner;
+      $('detail').append(a,' · '+(p.support*100).toFixed(1)+'% support');
+    }
+  }
+  const list=$('profiles');list.replaceChildren();
+  for(const row of data.profiles){
+    if(!visibleProfile(row))continue;
+    const b=document.createElement('button'), d=document.createElement('i'), label=document.createElement('span');
+    d.className='dot';d.style.background=row[view]?'#ff7164':'#13cca1';
+    const piece=DATA.regular&&row.parts>1?(row.rank===1?' · Main':' · Split off'):'';
+    label.textContent=reason(row)+piece;b.append(d,'#'+row.id,label);
+    b.classList.toggle('selected',p===row);b.onclick=()=>inspect(row,true);list.append(b);
+  }
+  if(!list.children.length)list.innerHTML='<p class="pad sub">No matching profiles.</p>';
+  paint();
+}
+function paint(){
+  if(!data)return;
+  overlay.clearRect(0,0,layer.width,layer.height);
+  const bg=checked('background'), own=checked('ownership'), mix=checked('mixed');
+  for(let i=0;i<areas.length;i+=4){
+    const code=areas[i+3];
+    const blue=own&&(code&2),amber=mix&&(code&4);
+    const c=bg&&(code&1)?'#a586ff91':blue&&(!amber||areas[i]%48<24)?'#429bff6b':amber?'#ffbc376b':'';
+    if(c){overlay.fillStyle=c;overlay.fillRect(areas[i+1],areas[i],areas[i+2],1)}
+  }
+  const colors=new Map(data.profiles.map(p=>[p.id,p===selected?'#ffed3bc7':
+    p[view]?(checked('excluded')?'#ff71649c':''):(checked('kept')?'#13cca197':'')]));
+  for(let i=0;i<masks.length;i+=4){
+    const c=colors.get(masks[i+3]);
+    if(c){overlay.fillStyle=c;overlay.fillRect(masks[i+1],masks[i],masks[i+2],1)}
+  }
+  draw();
+}
+function draw(){
+  if(task)return;
+  task=requestAnimationFrame(()=>{
+    task=0;if(!data)return;
+    const w=canvas.clientWidth,h=canvas.clientHeight,r=Math.min(devicePixelRatio,2);
+    if(canvas.width!==Math.round(w*r)||canvas.height!==Math.round(h*r)){
+      canvas.width=Math.round(w*r);canvas.height=Math.round(h*r);
+    }
+    ctx.setTransform(r,0,0,r,0,0);ctx.clearRect(0,0,w,h);
+    ctx.save();ctx.translate(dx,dy);ctx.scale(scale,scale);
+    ctx.imageSmoothingEnabled=scale<1;ctx.imageSmoothingQuality='high';ctx.drawImage(picture,0,0);
+    if(!mode){
+      ctx.drawImage(layer,0,0);
+      ctx.beginPath();ctx.rect(0,0,picture.width,picture.height);ctx.clip();
+      if(checked('ownership')){
+        ctx.strokeStyle='#c1e1ff';ctx.lineWidth=1.5/scale;ctx.setLineDash([6/scale,4/scale]);
+        for(const polygon of data.outlines){
+          ctx.beginPath();polygon.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();$('zoom').textContent=Math.round(100*scale)+'%';
+    const nm=[10,20,50,100,200,500,1000,2000,5000].filter(n=>n*scale/data.nm<Math.min(w*.28,128)).pop();
+    if(nm){
+      const length=nm*scale/data.nm;
+      ctx.fillStyle='#061521d9';ctx.fillRect(11,h-48,Math.max(58,length+20),36);
+      ctx.fillStyle='white';ctx.font='600 12px system-ui';ctx.fillText(nm>=1000?nm/1000+' µm':nm+' nm',21,h-30);
+      ctx.fillRect(21,h-24,length,3);
+    }
+  });
+}
+function centre(x,y,s){
+  scale=s;dx=canvas.clientWidth/2-x*scale;dy=canvas.clientHeight/2-y*scale;draw();
+}
+function fitScale(){return Math.min(canvas.clientWidth/picture.width,canvas.clientHeight/picture.height)}
+function fit(){if(data)centre(picture.width/2,picture.height/2,fitScale())}
+function zoom(f,x=canvas.clientWidth/2,y=canvas.clientHeight/2){
+  if(!data)return;
+  const next=Math.max(fitScale(),Math.min(10,scale*f));
+  if(next===fitScale()){fit();return}
+  dx=x-(x-dx)*next/scale;dy=y-(y-dy)*next/scale;scale=next;draw();
+}
+function inspect(p,focus){
+  selected=p;
+  if(p){
+    setMode(false);
+    if(focus)centre(p.x+.5,p.y+.5,Math.max(fitScale(),Math.min(2,canvas.clientHeight/780)));
+    if(!visibleProfile(p))$('filter').value='all';
+  }
+  update();
+  const item=$('profiles').querySelector('.selected');
+  if(item)$('profiles').scrollTop+=item.getBoundingClientRect().top-$('profiles').getBoundingClientRect().top-50;
+}
+canvas.onpointerdown=e=>{
+  if(!data)return;
+  canvas.setPointerCapture(e.pointerId);anchor=[e.clientX,e.clientY,dx,dy];
+};
+canvas.onpointermove=e=>{
+  if(!anchor)return;
+  dx=anchor[2]+e.clientX-anchor[0];dy=anchor[3]+e.clientY-anchor[1];draw();
+};
+canvas.onpointercancel=()=>anchor=null;
+canvas.onpointerup=e=>{
+  if(!anchor)return;
+  const click=Math.hypot(e.clientX-anchor[0],e.clientY-anchor[1])<4;anchor=null;
+  if(!click||mode||!data)return;
+  const x=Math.floor((e.offsetX-dx)/scale),y=Math.floor((e.offsetY-dy)/scale);
+  for(let i=0;i<masks.length;i+=4){
+    if(masks[i]===y&&masks[i+1]<=x&&x<masks[i+1]+masks[i+2]){
+      inspect(records.get(masks[i+3]),false);return;
+    }
+  }
+  inspect(null,false);
+};
+canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.002),e.offsetX,e.offsetY)};
+canvas.ondblclick=fit;
+function setMode(on){mode=on;$('native').setAttribute('aria-pressed',mode);draw()}
+$('native').onclick=()=>setMode(!mode);
+$('fit').onclick=fit;$('plus').onclick=()=>zoom(1.5);$('minus').onclick=()=>zoom(1/1.5);
+$('layers').onchange=()=>{setMode(false);paint()};
+$('filter').onchange=()=>{selected=null;update()};
+for(const name of ['primary','sensitivity'])$(name).onclick=()=>{
+  view=name;for(const k of ['primary','sensitivity'])$(k).setAttribute('aria-pressed',k===view);
+  $('filter').value='all';update();
+};
+$('scope').onchange=()=>{
+  populate();if(!available.some(f=>f.id===choice))location.hash=available[0].id;else navigate();
+};
+for(const o of $('scope').options)if(o.value&&!DATA.fields.some(f=>f[o.value]))o.disabled=true;
+$('field').onchange=()=>location.hash=$('field').value;
+$('prev').onclick=()=>location.hash=available[$('field').selectedIndex-1].id;
+$('next').onclick=()=>location.hash=available[$('field').selectedIndex+1].id;
+window.onhashchange=navigate;
+new ResizeObserver(fit).observe($('stage'));
+populate();navigate();
+</script>
+</body>
+</html>

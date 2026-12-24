@@ -964,11 +964,18 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def main(config_path: Path = INFERENCE_CONFIG) -> None:
+def main(
+    config_path: Path = INFERENCE_CONFIG,
+    *,
+    input_image: Optional[Path] = None,
+    weights: Optional[Path] = None,
+) -> None:
     """Run batch inference using a YAML configuration.
 
     Args:
         config_path (Path): Path to the inference YAML configuration.
+        input_image: Optional single image overriding the configured input.
+        weights: Optional local copy of the configured model.
 
     Returns:
         None: This function writes segmentation images and metric CSV files.
@@ -980,10 +987,13 @@ def main(config_path: Path = INFERENCE_CONFIG) -> None:
         inference_cfg = yaml.safe_load(handle)
 
     paths_cfg = inference_cfg["paths"]
-    input_dir = Path(paths_cfg["input_dir"])
-    input_file = paths_cfg.get("input_file")
-    model_pth = Path(paths_cfg["model_pth"])
-    config_yaml = Path(paths_cfg["config_yaml"])
+    if input_image is None:
+        input_file = paths_cfg.get("input_file")
+        input_dir = Path(paths_cfg["input_dir"])
+    else:
+        input_file = str(input_image.resolve())
+        input_dir = input_image.parent
+    model_pth = weights if weights is not None else Path(paths_cfg["model_pth"])
     downsample_factors = resolve_downsample_factors(paths_cfg["downsample_factor"])
     device = str(paths_cfg["device"])
     engine_params = inference_cfg["engine_params"]
@@ -995,7 +1005,9 @@ def main(config_path: Path = INFERENCE_CONFIG) -> None:
         raise RuntimeError("CUDA is not available. Please run on a GPU-enabled setup.")
 
     # Load model config and TorchScript model.
-    cfg = load_config(str(config_yaml))
+    norms = inference_cfg.get("norms")
+    if norms is None:
+        norms = load_config(str(paths_cfg["config_yaml"]))["norms"]
 
     model = load_torchscript(model_pth)
     model.to(device)
@@ -1003,8 +1015,8 @@ def main(config_path: Path = INFERENCE_CONFIG) -> None:
 
     # Determine model input channels and normalization stats.
     in_channels = infer_input_channels(model)
-    mean = float(cfg["norms"]["mean"])
-    std = float(cfg["norms"]["std"])
+    mean = float(norms["mean"])
+    std = float(norms["std"])
 
     # Initialize the panoptic inference engine.
     engine = PanopticDeepLabEngine(

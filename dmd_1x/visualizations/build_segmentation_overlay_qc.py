@@ -9,7 +9,7 @@ import cv2
 import numpy as np
 import tifffile as tiff
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_INPUT_ROOT = REPO_ROOT / "data" / "HDD" / "Data" / "DMD_1X" / "Processed"
 DEFAULT_OUTPUT_ROOT = REPO_ROOT / "data" / "HDD" / "Data" / "DMD_1X" / "results" / "overlay_qc"
 MITO_ALPHA = 0.28

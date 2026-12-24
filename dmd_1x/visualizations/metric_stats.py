@@ -27,7 +27,7 @@ import yaml
 sns.set_style("whitegrid")
 plt.switch_backend("Agg")
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
@@ -331,6 +331,7 @@ def generate_superplots_for_metrics(
     hue_column: str = "Condition",
     output_dir_suffix: str = "",
     x_label_builder: Callable[[str, str], str] = build_muscle_compartment_label,
+    violin_only: bool = False,
 ) -> None:
     """Generate image-level superviolin and superbeeswarm plots.
 
@@ -374,6 +375,8 @@ def generate_superplots_for_metrics(
             hue_order_override=hue_order,
             output_dir_suffix=output_dir_suffix,
         )
+        if violin_only:
+            continue
         dmd_stats_utils.plot_super_beeswarm(
             data=data,
             x=x_column,
@@ -411,27 +414,7 @@ def prepare_muscle_contrast_dataframe(data: pd.DataFrame) -> pd.DataFrame:
     return prepared
 
 
-# %% Load and prepare instance-level input data
-df_instance = load_instance_dataframe(input_csv=INPUT_CSV)
-conditions = sort_conditions(list(df_instance["Condition"].dropna().astype(str).unique()))
-if len(conditions) != 2:
-    raise ValueError(f"Expected exactly 2 conditions, found {len(conditions)} ({conditions}).")
-
-muscle_order = [value for value in MUSCLE_ORDER if value in set(df_instance["Muscle"].dropna().astype(str))]
-remaining_muscles = sorted(set(df_instance["Muscle"].dropna().astype(str)) - set(muscle_order))
-muscle_order.extend(remaining_muscles)
-muscle_compartment_order = [
-    build_muscle_compartment_label(muscle, compartment)
-    for muscle in muscle_order
-    for compartment in COMPARTMENT_ORDER
-    if (
-        (df_instance["Muscle"].astype(str) == muscle)
-        & (df_instance["Compartment"].astype(str) == compartment)
-    ).any()
-]
-
-# %% Generate instance-level superplots with optional Bayesian annotations
-units = {
+METRIC_UNITS = {
     "Area": "nm^2",
     "Corrected_area": "nm^2",
     "Major_axis_length": "nm",
@@ -465,256 +448,288 @@ units = {
     "Voronoi_Cell_Area_center_mean": "nm^2",
 }
 
-instance_superplot_annotation_mode = load_superplot_annotation_mode(config_yaml=BAYESIAN_CONFIG_YAML)
-bayesian_instance_summary_df = load_bayesian_superplot_annotations(
-    summary_csv=BAYESIAN_INSTANCE_SUMMARY_CSV
-)
-instance_metrics = numeric_metric_columns(df_instance)
-generate_superplots_for_metrics(
-    data=df_instance,
-    metrics=instance_metrics,
-    save_dir=INSTANCE_FIGURES_DIR,
-    x_order=muscle_compartment_order,
-    hue_order=conditions,
-    unit_dict=units,
-    summary_df=bayesian_instance_summary_df,
-    annotation_mode=instance_superplot_annotation_mode,
-)
 
-# %% Generate instance-level muscle-contrast superplots
-df_instance_muscle = prepare_muscle_contrast_dataframe(data=df_instance)
-instance_muscle_order = [
-    value for value in MUSCLE_ORDER if value in set(df_instance_muscle["Muscle"].dropna().astype(str))
-]
-instance_remaining_muscles = sorted(set(df_instance_muscle["Muscle"].dropna().astype(str)) - set(instance_muscle_order))
-instance_muscle_order.extend(instance_remaining_muscles)
-if len(instance_muscle_order) != 2:
-    raise ValueError(
-        f"Expected exactly 2 instance muscle levels for muscle superplots, found "
-        f"{len(instance_muscle_order)} ({instance_muscle_order})."
+def ordered_muscles(data: pd.DataFrame) -> list[str]:
+    observed = set(data["Muscle"].dropna().astype(str))
+    return [muscle for muscle in MUSCLE_ORDER if muscle in observed] + sorted(observed - set(MUSCLE_ORDER))
+
+
+def generate_instance_outputs() -> list[str]:
+    # Load and prepare instance-level input data
+    df_instance = load_instance_dataframe(input_csv=INPUT_CSV)
+    conditions = sort_conditions(list(df_instance["Condition"].dropna().astype(str).unique()))
+    if len(conditions) != 2:
+        raise ValueError(f"Expected exactly 2 conditions, found {len(conditions)} ({conditions}).")
+
+    muscle_order = ordered_muscles(df_instance)
+    muscle_compartment_order = [
+        build_muscle_compartment_label(muscle, compartment)
+        for muscle in muscle_order
+        for compartment in COMPARTMENT_ORDER
+        if (
+            (df_instance["Muscle"].astype(str) == muscle)
+            & (df_instance["Compartment"].astype(str) == compartment)
+        ).any()
+    ]
+
+    # Generate instance-level superplots with optional Bayesian annotations
+    instance_superplot_annotation_mode = load_superplot_annotation_mode(config_yaml=BAYESIAN_CONFIG_YAML)
+    bayesian_instance_summary_df = load_bayesian_superplot_annotations(
+        summary_csv=BAYESIAN_INSTANCE_SUMMARY_CSV
     )
-instance_genotype_compartment_order = [
-    build_genotype_compartment_label(condition=condition, compartment=compartment)
-    for condition in conditions
-    for compartment in COMPARTMENT_ORDER
-    if (
-        (df_instance_muscle["Condition"].astype(str) == condition)
-        & (df_instance_muscle["Compartment"].astype(str) == compartment)
-    ).any()
-]
-instance_muscle_annotation_mode = load_superplot_annotation_mode(
-    config_yaml=BAYESIAN_MUSCLE_CONFIG_YAML
-)
-bayesian_instance_muscle_summary_df = load_bayesian_superplot_annotations(
-    summary_csv=BAYESIAN_INSTANCE_MUSCLE_SUMMARY_CSV
-)
-generate_superplots_for_metrics(
-    data=df_instance_muscle,
-    metrics=instance_metrics,
-    save_dir=INSTANCE_FIGURES_DIR,
-    x_order=instance_genotype_compartment_order,
-    hue_order=instance_muscle_order,
-    unit_dict=units,
-    summary_df=bayesian_instance_muscle_summary_df,
-    annotation_mode=instance_muscle_annotation_mode,
-    x_column="Genotype_Compartment",
-    hue_column="Muscle",
-    output_dir_suffix="_muscle",
-    x_label_builder=build_genotype_compartment_label,
-)
-
-
-# %% Load and prepare image-summary input data
-df_image_summary = load_image_summary_dataframe(input_csvs=IMAGE_SUMMARY_INPUT_CSVS)
-if df_image_summary.empty:
-    raise FileNotFoundError(
-        "No DMD_1X image-summary CSVs were found. Run dmd_1x/build_measurements_csv.py first."
+    instance_metrics = numeric_metric_columns(df_instance)
+    generate_superplots_for_metrics(
+        data=df_instance,
+        metrics=instance_metrics,
+        save_dir=INSTANCE_FIGURES_DIR,
+        x_order=muscle_compartment_order,
+        hue_order=conditions,
+        unit_dict=METRIC_UNITS,
+        summary_df=bayesian_instance_summary_df,
+        annotation_mode=instance_superplot_annotation_mode,
     )
 
-image_summary_conditions = sort_conditions(list(df_image_summary["Condition"].dropna().astype(str).unique()))
-if len(image_summary_conditions) != 2:
-    raise ValueError(
-        f"Expected exactly 2 image-summary conditions, found "
-        f"{len(image_summary_conditions)} ({image_summary_conditions})."
+    # Generate instance-level muscle-contrast superplots
+    df_instance_muscle = prepare_muscle_contrast_dataframe(data=df_instance)
+    if len(muscle_order) != 2:
+        raise ValueError(
+            f"Expected exactly 2 instance muscle levels for muscle superplots, found "
+            f"{len(muscle_order)} ({muscle_order})."
+        )
+    instance_genotype_compartment_order = [
+        build_genotype_compartment_label(condition=condition, compartment=compartment)
+        for condition in conditions
+        for compartment in COMPARTMENT_ORDER
+        if (
+            (df_instance_muscle["Condition"].astype(str) == condition)
+            & (df_instance_muscle["Compartment"].astype(str) == compartment)
+        ).any()
+    ]
+    instance_muscle_annotation_mode = load_superplot_annotation_mode(
+        config_yaml=BAYESIAN_MUSCLE_CONFIG_YAML
+    )
+    bayesian_instance_muscle_summary_df = load_bayesian_superplot_annotations(
+        summary_csv=BAYESIAN_INSTANCE_MUSCLE_SUMMARY_CSV
+    )
+    generate_superplots_for_metrics(
+        data=df_instance_muscle,
+        metrics=instance_metrics,
+        save_dir=INSTANCE_FIGURES_DIR,
+        x_order=instance_genotype_compartment_order,
+        hue_order=muscle_order,
+        unit_dict=METRIC_UNITS,
+        summary_df=bayesian_instance_muscle_summary_df,
+        annotation_mode=instance_muscle_annotation_mode,
+        x_column="Genotype_Compartment",
+        hue_column="Muscle",
+        output_dir_suffix="_muscle",
+        x_label_builder=build_genotype_compartment_label,
+    )
+    return muscle_order
+
+
+def generate_image_summary_outputs(
+    df_image_summary: pd.DataFrame,
+    figure_dir: Path = IMAGE_SUMMARY_FIGURES_DIR,
+    genotype_summary_csv: Path = BAYESIAN_IMAGE_SUMMARY_CSV,
+    muscle_summary_csv: Path = BAYESIAN_IMAGE_SUMMARY_MUSCLE_SUMMARY_CSV,
+    *,
+    paper_plots_only: bool = False,
+    muscle_order: list[str] | None = None,
+) -> None:
+    """Plot genotype and muscle contrasts within SS and IMF for the same image-level cohort."""
+    if df_image_summary.empty:
+        raise FileNotFoundError(
+            "No DMD_1X image-summary CSVs were found. Run dmd_1x/build_measurements_csv.py first."
+        )
+
+    image_summary_conditions = sort_conditions(list(df_image_summary["Condition"].dropna().astype(str).unique()))
+    if len(image_summary_conditions) != 2:
+        raise ValueError(
+            f"Expected exactly 2 image-summary conditions, found "
+            f"{len(image_summary_conditions)} ({image_summary_conditions})."
+        )
+
+    if muscle_order is None:
+        muscle_order = ordered_muscles(df_image_summary)
+    image_summary_muscle_compartment_order = [
+        build_muscle_compartment_label(muscle, compartment)
+        for muscle in muscle_order
+        for compartment in COMPARTMENT_ORDER
+        if (
+            (df_image_summary["Muscle"] == muscle)
+            & (df_image_summary["Compartment"] == compartment)
+        ).any()
+    ]
+
+
+    # Generate image-summary superplots with optional Bayesian annotations
+    superplot_annotation_mode = load_superplot_annotation_mode(config_yaml=BAYESIAN_IMAGE_SUMMARY_CONFIG_YAML)
+    bayesian_summary_df = load_bayesian_superplot_annotations(summary_csv=genotype_summary_csv)
+    metrics = [
+        metric
+        for metric in numeric_metric_columns(df_image_summary)
+        if metric not in {"Zoom", "Image_width_px", "Image_height_px", "Pixel_size_nm", "Image_area_nm2"}
+    ]
+    generate_superplots_for_metrics(
+        data=df_image_summary,
+        metrics=metrics,
+        save_dir=figure_dir,
+        violin_only=paper_plots_only,
+        x_order=image_summary_muscle_compartment_order,
+        hue_order=image_summary_conditions,
+        unit_dict=METRIC_UNITS,
+        summary_df=bayesian_summary_df,
+        annotation_mode=superplot_annotation_mode,
     )
 
-image_summary_muscle_compartment_order = [
-    build_muscle_compartment_label(muscle, compartment)
-    for muscle in muscle_order
-    for compartment in COMPARTMENT_ORDER
-    if (
-        (df_image_summary["Muscle"] == muscle)
-        & (df_image_summary["Compartment"] == compartment)
-    ).any()
-]
-
-
-# %% Generate image-summary superplots with optional Bayesian annotations
-superplot_annotation_mode = load_superplot_annotation_mode(config_yaml=BAYESIAN_IMAGE_SUMMARY_CONFIG_YAML)
-bayesian_summary_df = load_bayesian_superplot_annotations(summary_csv=BAYESIAN_IMAGE_SUMMARY_CSV)
-metrics = [
-    metric
-    for metric in numeric_metric_columns(df_image_summary)
-    if metric not in {"Zoom", "Image_width_px", "Image_height_px", "Pixel_size_nm", "Image_area_nm2"}
-]
-generate_superplots_for_metrics(
-    data=df_image_summary,
-    metrics=metrics,
-    save_dir=IMAGE_SUMMARY_FIGURES_DIR,
-    x_order=image_summary_muscle_compartment_order,
-    hue_order=image_summary_conditions,
-    unit_dict=units,
-    summary_df=bayesian_summary_df,
-    annotation_mode=superplot_annotation_mode,
-)
-
-# %% Generate image-summary muscle-contrast superplots
-df_image_summary_muscle = prepare_muscle_contrast_dataframe(data=df_image_summary)
-image_summary_muscle_order = [
-    value
-    for value in MUSCLE_ORDER
-    if value in set(df_image_summary_muscle["Muscle"].dropna().astype(str))
-]
-image_summary_remaining_muscles = sorted(
-    set(df_image_summary_muscle["Muscle"].dropna().astype(str)) - set(image_summary_muscle_order)
-)
-image_summary_muscle_order.extend(image_summary_remaining_muscles)
-if len(image_summary_muscle_order) != 2:
-    raise ValueError(
-        f"Expected exactly 2 image-summary muscle levels for muscle analyses, found "
-        f"{len(image_summary_muscle_order)} ({image_summary_muscle_order})."
+    # Generate image-summary muscle-contrast superplots
+    df_image_summary_muscle = prepare_muscle_contrast_dataframe(data=df_image_summary)
+    image_summary_muscle_order = ordered_muscles(df_image_summary_muscle)
+    if len(image_summary_muscle_order) != 2:
+        raise ValueError(
+            f"Expected exactly 2 image-summary muscle levels for muscle analyses, found "
+            f"{len(image_summary_muscle_order)} ({image_summary_muscle_order})."
+        )
+    image_summary_genotype_compartment_order = [
+        build_genotype_compartment_label(condition=condition, compartment=compartment)
+        for condition in image_summary_conditions
+        for compartment in COMPARTMENT_ORDER
+        if (
+            (df_image_summary_muscle["Condition"].astype(str) == condition)
+            & (df_image_summary_muscle["Compartment"].astype(str) == compartment)
+        ).any()
+    ]
+    muscle_superplot_annotation_mode = load_superplot_annotation_mode(
+        config_yaml=BAYESIAN_MUSCLE_IMAGE_SUMMARY_CONFIG_YAML
     )
-image_summary_genotype_compartment_order = [
-    build_genotype_compartment_label(condition=condition, compartment=compartment)
-    for condition in image_summary_conditions
-    for compartment in COMPARTMENT_ORDER
-    if (
-        (df_image_summary_muscle["Condition"].astype(str) == condition)
-        & (df_image_summary_muscle["Compartment"].astype(str) == compartment)
-    ).any()
-]
-muscle_superplot_annotation_mode = load_superplot_annotation_mode(
-    config_yaml=BAYESIAN_MUSCLE_IMAGE_SUMMARY_CONFIG_YAML
-)
-bayesian_muscle_summary_df = load_bayesian_superplot_annotations(
-    summary_csv=BAYESIAN_IMAGE_SUMMARY_MUSCLE_SUMMARY_CSV
-)
-generate_superplots_for_metrics(
-    data=df_image_summary_muscle,
-    metrics=metrics,
-    save_dir=IMAGE_SUMMARY_FIGURES_DIR,
-    x_order=image_summary_genotype_compartment_order,
-    hue_order=image_summary_muscle_order,
-    unit_dict=units,
-    summary_df=bayesian_muscle_summary_df,
-    annotation_mode=muscle_superplot_annotation_mode,
-    x_column="Genotype_Compartment",
-    hue_column="Muscle",
-    output_dir_suffix="_muscle",
-    x_label_builder=build_genotype_compartment_label,
-)
+    bayesian_muscle_summary_df = load_bayesian_superplot_annotations(
+        summary_csv=muscle_summary_csv
+    )
+    generate_superplots_for_metrics(
+        data=df_image_summary_muscle,
+        metrics=metrics,
+        save_dir=figure_dir,
+        violin_only=paper_plots_only,
+        x_order=image_summary_genotype_compartment_order,
+        hue_order=image_summary_muscle_order,
+        unit_dict=METRIC_UNITS,
+        summary_df=bayesian_muscle_summary_df,
+        annotation_mode=muscle_superplot_annotation_mode,
+        x_column="Genotype_Compartment",
+        hue_column="Muscle",
+        output_dir_suffix="_muscle",
+        x_label_builder=build_genotype_compartment_label,
+    )
+    if paper_plots_only:
+        return
+
+    # Compute Mann-Whitney statistics by image-summary metric, muscle, and compartment
+    results: list[dict[str, object]] = []
+    for metric in metrics:
+        for muscle in MUSCLE_ORDER:
+            for compartment in COMPARTMENT_ORDER:
+                group_slice = df_image_summary[
+                    (df_image_summary["Muscle"] == muscle)
+                    & (df_image_summary["Compartment"] == compartment)
+                ].copy()
+                if group_slice.empty:
+                    continue
+                values_a = pd.to_numeric(
+                    group_slice.loc[
+                        group_slice["Condition"].astype(str) == image_summary_conditions[0],
+                        metric,
+                    ],
+                    errors="coerce",
+                ).dropna()
+                values_b = pd.to_numeric(
+                    group_slice.loc[
+                        group_slice["Condition"].astype(str) == image_summary_conditions[1],
+                        metric,
+                    ],
+                    errors="coerce",
+                ).dropna()
+                if values_a.empty or values_b.empty:
+                    continue
+                statistic, p_value = mannwhitneyu(values_a, values_b, alternative="two-sided")
+                results.append(
+                    {
+                        "Measurement": metric,
+                        "Muscle": muscle,
+                        "Compartment": compartment,
+                        "Condition_A": image_summary_conditions[0],
+                        "Condition_B": image_summary_conditions[1],
+                        "N_A": len(values_a),
+                        "N_B": len(values_b),
+                        "Mean_A": values_a.mean(),
+                        "Mean_B": values_b.mean(),
+                        "Median_A": values_a.median(),
+                        "Median_B": values_b.median(),
+                        "Mann_Whitney_U": statistic,
+                        "p_value": p_value,
+                    }
+                )
+
+    results_df = pd.DataFrame(results).sort_values(["Measurement", "Muscle", "Compartment"])
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    results_df.to_csv(STATISTICS_CSV, index=False)
+    print(f"Saved DMD_1X image-summary statistics to {STATISTICS_CSV}")
 
 
-# %% Compute Mann-Whitney statistics by image-summary metric, muscle, and compartment
-results: list[dict[str, object]] = []
-for metric in metrics:
-    for muscle in MUSCLE_ORDER:
-        for compartment in COMPARTMENT_ORDER:
-            group_slice = df_image_summary[
-                (df_image_summary["Muscle"] == muscle)
-                & (df_image_summary["Compartment"] == compartment)
-            ].copy()
-            if group_slice.empty:
-                continue
-            values_a = pd.to_numeric(
-                group_slice.loc[
-                    group_slice["Condition"].astype(str) == image_summary_conditions[0],
-                    metric,
-                ],
-                errors="coerce",
-            ).dropna()
-            values_b = pd.to_numeric(
-                group_slice.loc[
-                    group_slice["Condition"].astype(str) == image_summary_conditions[1],
-                    metric,
-                ],
-                errors="coerce",
-            ).dropna()
-            if values_a.empty or values_b.empty:
-                continue
-            statistic, p_value = mannwhitneyu(values_a, values_b, alternative="two-sided")
-            results.append(
-                {
-                    "Measurement": metric,
-                    "Muscle": muscle,
-                    "Compartment": compartment,
-                    "Condition_A": image_summary_conditions[0],
-                    "Condition_B": image_summary_conditions[1],
-                    "N_A": len(values_a),
-                    "N_B": len(values_b),
-                    "Mean_A": values_a.mean(),
-                    "Mean_B": values_b.mean(),
-                    "Median_A": values_a.median(),
-                    "Median_B": values_b.median(),
-                    "Mann_Whitney_U": statistic,
-                    "p_value": p_value,
-                }
-            )
+    # Compute Mann-Whitney muscle statistics by image-summary metric, genotype, and compartment
+    muscle_results: list[dict[str, object]] = []
+    for metric in metrics:
+        for condition in image_summary_conditions:
+            for compartment in COMPARTMENT_ORDER:
+                group_slice = df_image_summary_muscle[
+                    (df_image_summary_muscle["Condition"].astype(str) == condition)
+                    & (df_image_summary_muscle["Compartment"].astype(str) == compartment)
+                ].copy()
+                if group_slice.empty:
+                    continue
+                values_a = pd.to_numeric(
+                    group_slice.loc[
+                        group_slice["Muscle"].astype(str) == image_summary_muscle_order[0],
+                        metric,
+                    ],
+                    errors="coerce",
+                ).dropna()
+                values_b = pd.to_numeric(
+                    group_slice.loc[
+                        group_slice["Muscle"].astype(str) == image_summary_muscle_order[1],
+                        metric,
+                    ],
+                    errors="coerce",
+                ).dropna()
+                if values_a.empty or values_b.empty:
+                    continue
+                statistic, p_value = mannwhitneyu(values_a, values_b, alternative="two-sided")
+                muscle_results.append(
+                    {
+                        "Measurement": metric,
+                        "Genotype": condition,
+                        "Compartment": compartment,
+                        "Muscle_A": image_summary_muscle_order[0],
+                        "Muscle_B": image_summary_muscle_order[1],
+                        "N_A": len(values_a),
+                        "N_B": len(values_b),
+                        "Mean_A": values_a.mean(),
+                        "Mean_B": values_b.mean(),
+                        "Median_A": values_a.median(),
+                        "Median_B": values_b.median(),
+                        "Mann_Whitney_U": statistic,
+                        "p_value": p_value,
+                    }
+                )
 
-results_df = pd.DataFrame(results).sort_values(["Measurement", "Muscle", "Compartment"])
-RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-results_df.to_csv(STATISTICS_CSV, index=False)
-print(f"Saved DMD_1X image-summary statistics to {STATISTICS_CSV}")
+    muscle_results_df = pd.DataFrame(muscle_results).sort_values(
+        ["Measurement", "Genotype", "Compartment"]
+    )
+    muscle_results_df.to_csv(STATISTICS_MUSCLE_CSV, index=False)
+    print(f"Saved DMD_1X muscle image-summary statistics to {STATISTICS_MUSCLE_CSV}")
 
 
-# %% Compute Mann-Whitney muscle statistics by image-summary metric, genotype, and compartment
-muscle_results: list[dict[str, object]] = []
-for metric in metrics:
-    for condition in image_summary_conditions:
-        for compartment in COMPARTMENT_ORDER:
-            group_slice = df_image_summary_muscle[
-                (df_image_summary_muscle["Condition"].astype(str) == condition)
-                & (df_image_summary_muscle["Compartment"].astype(str) == compartment)
-            ].copy()
-            if group_slice.empty:
-                continue
-            values_a = pd.to_numeric(
-                group_slice.loc[
-                    group_slice["Muscle"].astype(str) == image_summary_muscle_order[0],
-                    metric,
-                ],
-                errors="coerce",
-            ).dropna()
-            values_b = pd.to_numeric(
-                group_slice.loc[
-                    group_slice["Muscle"].astype(str) == image_summary_muscle_order[1],
-                    metric,
-                ],
-                errors="coerce",
-            ).dropna()
-            if values_a.empty or values_b.empty:
-                continue
-            statistic, p_value = mannwhitneyu(values_a, values_b, alternative="two-sided")
-            muscle_results.append(
-                {
-                    "Measurement": metric,
-                    "Genotype": condition,
-                    "Compartment": compartment,
-                    "Muscle_A": image_summary_muscle_order[0],
-                    "Muscle_B": image_summary_muscle_order[1],
-                    "N_A": len(values_a),
-                    "N_B": len(values_b),
-                    "Mean_A": values_a.mean(),
-                    "Mean_B": values_b.mean(),
-                    "Median_A": values_a.median(),
-                    "Median_B": values_b.median(),
-                    "Mann_Whitney_U": statistic,
-                    "p_value": p_value,
-                }
-            )
-
-muscle_results_df = pd.DataFrame(muscle_results).sort_values(
-    ["Measurement", "Genotype", "Compartment"]
-)
-muscle_results_df.to_csv(STATISTICS_MUSCLE_CSV, index=False)
-print(f"Saved DMD_1X muscle image-summary statistics to {STATISTICS_MUSCLE_CSV}")
+# %% Generate instance and image-level outputs
+if __name__ == "__main__":
+    muscle_order = generate_instance_outputs()
+    generate_image_summary_outputs(load_image_summary_dataframe(IMAGE_SUMMARY_INPUT_CSVS), muscle_order=muscle_order)

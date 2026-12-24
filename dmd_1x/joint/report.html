@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DMD 1× · Genotype and muscle</title>
+<style>
+:root{--ink:#122e45;--text:#344d63;--muted:#51687a;--teal:#006e70;--tint:#e5f6f1;--line:#d6e0e6;--warm:#994713;--sand:#fff0dd;--paper:#f5f8fa;--cols:minmax(210px,1.3fr) repeat(4,minmax(148px,1fr)) 28px}
+*{box-sizing:border-box}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,-apple-system,sans-serif}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(1.95rem,4vw,3rem);line-height:1.15;letter-spacing:-.034em;font-weight:650}
+h2{font-size:clamp(1.5rem,3vw,2rem);line-height:1.15;letter-spacing:-.03em}
+h3{font-size:1.15rem;line-height:1.35;letter-spacing:-.015em}
+p{color:var(--text);max-width:90ch}
+small,.kicker{font-size:.77rem;letter-spacing:.03em;color:var(--muted);font-weight:550}
+a,button{color:var(--teal);font-weight:650}
+a{text-underline-offset:.2em}
+a:hover,button:hover{color:#003f40}
+button,select,input{font:inherit;border:1px solid #bacbd5;border-radius:7px;padding:8px 12px;min-width:0;background:white}
+button{cursor:pointer;font-weight:600}
+button:hover{background:#e8f4f3}
+select,input{color:var(--ink);max-width:100%}
+:focus-visible{outline:3px solid #087ab3;outline-offset:3px}
+.wrap{width:min(1360px,94%);margin:auto}
+header{background:#112e43;color:#fff;padding:1.1rem 0 2.25rem}
+nav,.line,header .stats,.dialog-tools{display:flex;align-items:center;gap:1.3rem;flex-wrap:wrap}
+nav,.line{justify-content:space-between}
+nav{margin-bottom:2.2rem}
+nav div{display:flex;gap:1.3rem}
+nav a{font-size:.86rem;text-decoration:none;color:#d4e4ed}
+nav a:hover{color:white;text-decoration:underline}
+.kicker{text-transform:uppercase;letter-spacing:.14em;color:#94e6d3;font-weight:700}
+header p{margin-top:.7rem;font-size:1.04rem;color:#d5e5ee}
+header .stats{gap:.65rem 2rem;color:#ccdde7;font-size:.88rem;margin-top:1.3rem}
+header .stats b{font-size:1.1rem;font-variant-numeric:tabular-nums;color:white}
+.notice{display:inline-block;color:var(--warm);background:var(--sand);padding:.35rem .7rem;border-radius:4px;margin-bottom:1rem}
+main>section{margin:2.6rem 0}
+main>section>p{margin-top:.6rem}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin-top:1rem}
+article{display:flex;flex-direction:column;background:white;border:1px solid var(--line);border-radius:12px;padding:1.25rem;gap:.45rem}
+article p,article button{font-size:.9rem}
+article button{width:max-content;margin-top:auto;border:none;padding:.25rem 0}
+article button:hover{background:none;text-decoration:underline}
+.bars{margin:.5rem 0;display:grid;gap:4px}
+.bar{display:grid;grid-template-columns:36px 1fr 30px;align-items:center;color:var(--text);font-size:.84rem;font-variant-numeric:tabular-nums}
+.bar span:last-child{text-align:right}
+.bar i,.bar b{display:block;height:8px;border-radius:3px;background:#edf2f5}
+.bar b{background:#9eafbf}
+.bar.M2{font-weight:bold;color:var(--teal)}
+.bar.M2 b{background:var(--teal)}
+article .risk{font-size:.8rem;color:var(--warm);margin-bottom:.4rem}
+.legend{font-size:.9rem;max-width:110ch}
+.legend strong,.symbol{color:var(--teal)}
+form{display:flex;flex-wrap:wrap;gap:.6rem;align-items:end;margin:1.2rem 0 .7rem}
+label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;font-weight:550}
+form :is(input,select){width:100%;font-weight:400;font-size:.9rem}
+form label:first-child{flex:1 1 255px}
+form button{font-size:.9rem}
+#count{color:var(--text);font-size:.9rem;min-height:1.7rem}
+.results{background:white;border-radius:10px;border:1px solid var(--line)}
+.heading,summary{display:grid;grid-template-columns:var(--cols);align-items:stretch}
+.heading{position:sticky;top:0;z-index:2;background:#e6edf2;font-size:.84rem;font-weight:650;border-radius:9px 9px 0 0}
+.heading span{padding:10px 12px}
+.heading .M2{background:var(--teal);color:white}
+summary{cursor:pointer;list-style:none;border-top:1px solid var(--line)}
+summary::-webkit-details-marker{display:none}
+.result summary:hover,.result[open] summary{background:#f1f7f9}
+.result[open] summary{box-shadow:inset 4px 0 var(--teal)}
+.label,.estimate{padding:12px;align-content:center}
+.label>span,.label strong,.estimate>span,.estimate small{display:block}
+.label>span{font-size:.8rem;color:var(--text)}
+.label strong{font-size:.98rem;line-height:1.26;margin:.14rem 0}
+.badges i{display:inline-block;font-size:.73rem;font-weight:600;border-radius:4px;font-style:normal;color:#4e4374;background:#efeaf7;padding:2px 6px;margin:4px 5px 0 0}
+.estimate{font-variant-numeric:tabular-nums;font-size:.84rem;color:var(--text)}
+.estimate strong{font-size:1rem;font-weight:550;color:var(--ink)}
+.estimate.star strong,.estimate.star .symbol{font-weight:720;color:var(--teal)}
+.estimate b{display:none}
+.symbol{font-size:.9rem}
+.estimate em{font-size:.73rem;margin-left:.5rem}
+.estimate.M2,.detail .M2,.cards .M2{background:var(--tint)}
+.estimate .interval{height:12px;position:relative;margin:3px 5px}
+.interval:before{content:"";position:absolute;left:50%;height:100%;width:1px;background:#879dab}
+.interval i,.interval u{display:block;position:absolute;top:5px;height:2px;background:#627b91}
+.interval u{height:8px;width:8px;border-radius:100%;margin-left:-4px;top:2px}
+.star .interval i,.star .interval u{background:var(--teal)}
+.muted{color:var(--muted)}
+.expand{align-self:center;justify-self:center;font-size:1.3rem}
+details[open] .expand{transform:rotate(45deg)}
+.detail{padding:.75rem;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem;background:#edf3f6}
+.detail section{display:flex;flex-direction:column;gap:.7rem;background:white;padding:.9rem;border-radius:8px;font-size:.825rem}
+.detail p{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.detail .links:last-child{margin-top:auto}
+.links{display:flex;gap:.45rem;flex-wrap:wrap}
+.links a{background:white;font-size:.85rem;padding:5px 10px;text-decoration:none;border:1px solid #afc8cf;border-radius:6px}
+.links a:hover{border-color:var(--teal)}
+.detail .links a{font-size:.8rem;padding:3px 7px}
+em{color:var(--warm);font-weight:650;font-style:normal}
+#files>h3{margin:1.3rem 0 .65rem}
+#files .cards h3{margin-bottom:.65rem}
+#guide{max-width:90ch;padding-bottom:2rem}
+dialog{border:none;border-radius:12px;max-width:min(97vw,1600px);max-height:96vh;overflow:auto;padding:0}
+dialog::backdrop{background:#0d243ccd}
+.dialog-tools{position:sticky;top:0;justify-content:space-between;background:#eff5f8;padding:.8rem;gap:.5rem;font-size:.88rem}
+dialog img{max-width:100%;max-height:80vh;display:block;margin:auto}
+dialog.zoom img{max-width:none;max-height:none}
+dialog.zoom .dialog-tools{left:0;width:min(94vw,1550px)}
+[hidden]{display:none!important}
+@media(max-width:1060px){
+  .heading{display:none}
+  .estimate b{display:block;margin-bottom:3px}
+  .estimate em{display:block;margin:0}
+  summary{grid-template-columns:repeat(4,minmax(0,1fr)) 25px}
+  .label{grid-column:1/5}
+  .expand{grid-area:1/5}
+  .detail{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:770px){
+  .cards{grid-template-columns:1fr}
+  .wrap{width:93%}
+  header{padding-bottom:1.6rem}
+  nav{margin-bottom:1.4rem}
+  header .stats{gap:.5rem 1rem}
+  form label{flex:1 1 138px;min-width:0}
+  .estimate{padding:9px;font-size:.815rem}
+  .detail{padding:6px}
+  .detail section{padding:9px}
+  summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .label{grid-area:1/1/2/3;padding-right:25px}
+  .expand{grid-area:1/2;justify-self:end;margin-right:12px}
+  .estimate{border-top:1px dashed var(--line)}
+}
+@media(max-width:420px){.detail{grid-template-columns:1fr}}
+@media print{.heading{position:static}nav,button,form,.expand,dialog{display:none}article,.result{break-inside:avoid}.wrap{width:100%}}
+</style>
+</head>
+<body>
+<header>
+<div class="wrap">
+  <nav><span class="kicker">DMD 1× · Mitochondrial ultrastructure</span>
+    <div><a href="#explore">Explore</a><a href="#files">Downloads</a><a href="#guide">Methods</a></div>
+  </nav>
+  {{PREVIEW}}
+  <h1>Genotype and muscle differences</h1>
+  <p>Three WT and three DMD rats each contributed extraocular muscle (EOM) and tibialis anterior (TA).
+     The joint analysis pairs muscles within each rat and compares genotypes across independent rats.</p>
+  <div class="stats"><span><b>498</b> fields</span><span><b>11,033</b> primary profiles</span>
+    <span><b>{{PAPER}}</b> manuscript comparisons</span><span><b>{{FITS}}</b> joint fits</span><span><b>{{FIGURES}}</b> new figures</span></div>
+</div>
+</header>
+<main class="wrap">
+<section>
+  <h2>Which intervals exclude zero?</h2>
+  <p>Each bar counts estimates with a star. M2 is the primary analysis. M1 uses separate models.
+     M3a and M3b test moderate and weaker assumptions that genotype effects are similar across muscles.</p>
+  <div class="cards">{{OVERVIEW}}</div>
+  <p class="legend">Counts for the direct comparisons cover the manuscript tables. The interaction counts cover all measurements and views.
+     The views reuse observations. With six rats and no adjustment for multiple comparisons, the findings are exploratory.</p>
+</section>
+<section id="explore">
+  <h2>Compare estimates and open figures</h2>
+  <p class="legend">Expand a row for superplots, posterior draws and diagnostic warnings. Each dot is the estimated difference in medians.
+     Lines show 95% highest density intervals (HDIs) on a shared scale within each row. The centre tick marks zero.</p>
+  <p class="legend"><strong>*</strong> HDI excludes zero &nbsp; · &nbsp; <strong>†</strong> HDI includes zero with at least 90% probability of direction (pd)
+    &nbsp; · &nbsp; <strong>ns</strong> Lower pd &nbsp; · &nbsp; <em>Review</em> Check diagnostics</p>
+  <form id="filters">
+    <label>Search<input type="search" id="search" placeholder="Solidity, SS, panel 4K…" autocomplete="off"></label>
+    <label>Comparisons<select id="scope">
+      <option value="paper">Tables 1–6</option>
+      <option value="condition">DMD − WT · Tables 3 and 5</option>
+      <option value="paired">TA − EOM · Tables 1, 2, 4 and 6</option>
+      <option value="direct">All direct comparisons</option>
+      <option value="genotype">All DMD − WT</option>
+      <option value="muscle">All TA − EOM</option>
+      <option value="interaction">Interactions</option>
+      <option value="">All results</option>
+      <optgroup label="Manuscript"><option value="t1">Table 1</option><option value="t2">Table 2</option>
+      <option value="t3">Table 3</option><option value="t4">Table 4</option>
+      <option value="t5">Table 5</option><option value="t6">Table 6</option></optgroup>
+    </select></label>
+    <label>Level<select id="level"><option value="">Both levels</option><option value="image_summary">Field</option><option value="instance">Profile</option></select></label>
+    <label>Region<select id="region"><option value="">All regions</option><option>SS</option><option>IMF</option><option>Pooled</option></select></label>
+    <label>Finding<select id="finding"><option value="">All findings</option>
+      <option value="*">M2 · *</option><option value="†">M2 · †</option><option value="ns">M2 · ns</option>
+      <option value="gained">M1 → M2 · Gained *</option><option value="lost">M1 → M2 · Lost *</option>
+      <option value="reversed">M1 → M2 · Reversed</option>
+      <option value="sensitive">Prior sensitive</option><option value="consistent">Same sign and * in M2, M3a, M3b</option>
+      <option value="typical">M2 · Typical rat differs</option>
+      <option value="m2review">Review M2</option><option value="review">Review any fit</option>
+      <option value="repeat">Annotation changed in repeat</option>
+    </select></label>
+    <button type="reset">Reset</button>
+  </form>
+  <div id="count" aria-live="polite"></div>
+  <noscript>All results are shown. Expand any row to open the corresponding files.</noscript>
+  <div class="results">
+    <div class="heading"><span>Measurement</span><span>M1 · Separate</span><span class="M2">M2 · Primary</span>
+        <span>M3a · Moderate</span><span>M3b · Weaker</span></div>
+    {{RESULTS}}
+  </div>
+</section>
+<section id="files">
+  <h2>Tables and files</h2>
+  <p>CSV files retain the unrounded estimates. Paths are relative to this index.
+     For joint models, <code>contrast_index</code> selects the zero-based column of
+     <code>median_contrast[chain, draw, column]</code> in the corresponding posterior file.
+     Keep the relative folder structure intact when moving files.</p>
+  {{FILES}}
+</section>
+<section id="guide">
+  <h2>Reading the comparisons</h2>
+  <p><b>Sampled rats and typical rat.</b> The main estimates follow the manuscript. At each draw, the analysis takes
+     the median of the conditional field medians in each group. Each field counts once for field summaries.
+     For individual profiles, each field’s weight equals its number of eligible profiles.
+     The additional estimate in each expanded row sets rat and field effects to their population centre.
+     “Typical rat differs” marks a change of sign or symbol between these two M2 estimates. The typical-rat estimate
+     is a check on generalisation and does not determine the manuscript annotation.</p>
+  <p><b>Interaction.</b> Subtract the DMD − WT effect in EOM from the DMD − WT effect in TA at each draw.
+     This equals the TA − EOM difference in DMD minus the TA − EOM difference in WT.
+     A positive value means a more positive genotype effect in TA. The separate animal summaries use the opposite muscle order.</p>
+  <p><b>Model differences.</b> M2 pairs each rat’s muscles and changes how the model represents variation among rats
+     and fields. Either change could explain differences from M1. The three joint models differ only in their interaction prior.</p>
+  <p><b>Prior sensitivity.</b> M2 allows different genotype effects. The sensitivity priors concentrate their difference around zero
+     on the model scale. Their central 95% spans ±1 reference standard deviation for M3a and ±2 for M3b.
+     The reference spread comes from equally weighted rat summaries centred within each muscle.
+     “Prior sensitive” marks a change of sign or symbol in either sensitivity fit relative to M2.</p>
+  <p><b>Measurements.</b> SS denotes subsarcolemmal and IMF denotes intermyofibrillar regions. The pooled view combines the two.
+     Positive models exclude nonpositive values. Profile count measures profiles per field, density uses profiles per µm² of tissue
+     and area fraction differences use percentage points. Lognormal area fraction predictions can exceed 100%.</p>
+  <p><b>Reliability.</b> A review flag identifies a fit warning, a symbol change in an independent repeat or an impossible area fraction prediction.
+     R̂ and effective sample size (ESS) describe sampling quality. Repeats never replace the original estimates.
+     Each joint fit contributes four direct comparisons and one interaction, so a single warning may affect several rows.</p>
+</section>
+</main>
+<dialog id="viewer" aria-label="Figure preview">
+  <div class="dialog-tools">
+    <select id="choice" aria-label="Choose model and figure"></select>
+    <button type="button" id="zoom">Actual size</button>
+    <a id="open" href="#explore" target="_blank" rel="noopener">Open PNG</a>
+    <button type="button" id="close">Close</button>
+  </div>
+  <img alt="Selected model figure" id="preview">
+</dialog>
+<script>
+const byId = id => document.getElementById(id);
+const filters = byId("filters"), scope = byId("scope");
+const results = Array.from(document.querySelectorAll(".result"), row =>
+  ({row, tags:new Set(row.dataset.tags.split(" ")), search:row.dataset.search}));
+if (!results.some(item => item.tags.has("paper"))) scope.value = "";
+function filterResults() {
+  const tags = Array.from(filters.querySelectorAll("select"), el => el.value).filter(Boolean);
+  const terms = byId("search").value.toLowerCase().trim().replace(/,/g, " ").split(/\s+/).filter(term => term !== "panel");
+  let count = 0, stars = 0, review = 0;
+  for (const item of results) {
+    item.row.hidden = !tags.every(tag => item.tags.has(tag)) || !terms.every(term => item.search.includes(term));
+    if (item.row.hidden) continue;
+    count++;
+    if (item.tags.has("*")) stars++;
+    if (item.tags.has("m2review")) review++;
+  }
+  byId("count").textContent = count
+    ? count + " comparisons   ·   " + stars + " with M2 stars   ·   " + review + " flagged in M2"
+    : "No results match. Try a broader scope or reset the filters.";
+}
+filters.addEventListener("input", filterResults);
+filters.addEventListener("reset", () => requestAnimationFrame(filterResults));
+filters.addEventListener("submit", e => e.preventDefault());
+document.querySelectorAll("[data-scope]").forEach(button => button.addEventListener("click", () => {
+  filters.reset();
+  scope.value = button.dataset.scope;
+  filterResults();
+  byId("explore").scrollIntoView();
+}));
+filterResults();
+const viewer = byId("viewer"), choice = byId("choice"), preview = byId("preview");
+function showPlot() {
+  viewer.classList.remove("zoom");
+  byId("zoom").textContent = "Actual size";
+  preview.src = choice.value;
+  preview.alt = choice.selectedOptions[0].textContent;
+  byId("open").href = choice.value;
+}
+document.addEventListener("click", e => {
+  const link = e.target.closest("a.plot");
+  if (!link || e.ctrlKey || e.metaKey || e.shiftKey || !viewer.showModal) return;
+  e.preventDefault();
+  choice.replaceChildren();
+  for (const plot of link.closest("details").querySelectorAll("a.plot")) {
+    const model = plot.closest("section").className;
+    choice.add(new Option(model + " · " + plot.textContent, plot.href, false, plot === link));
+  }
+  showPlot();
+  viewer.showModal();
+});
+choice.addEventListener("change", showPlot);
+byId("close").addEventListener("click", () => viewer.close());
+byId("zoom").addEventListener("click", e => {
+  e.target.textContent = viewer.classList.toggle("zoom") ? "Fit to window" : "Actual size";
+});
+viewer.addEventListener("close", () => preview.removeAttribute("src"));
+</script>
+</body>
+</html>

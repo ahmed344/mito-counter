@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Disconnected masks · DMD 1×</title>
+<style>
+:root{font:14px/1.45 "Segoe UI",Arial,"Liberation Sans",sans-serif;font-variant-numeric:tabular-nums;color:#142d3c;background:#f2f5f7;
+  --line:#d3dfe4;--teal:#08685f;--muted:#4e6676;--main:#64ffe0;--other:#ffb748;--discard:#ff84bb}
+*{box-sizing:border-box}
+[hidden],body.regular .legacy,body:not(.regular) .new{display:none!important}
+body,h1,h2,p,dl,dd{margin:0}
+main,header>div{max-width:1450px;padding:0 clamp(12px,3vw,44px);margin:auto}
+header{background:#122c3b;color:white}
+header>div,.row,nav,.legend,.tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+header>div,nav,.legend,.tools{justify-content:space-between}
+header>div{padding-block:15px}
+h1{font-size:clamp(21px,2.1vw,28px);letter-spacing:-.7px;line-height:1.3}
+h2{font-size:18px;line-height:1.3;letter-spacing:-.3px}
+header p,.legend,.tools{color:#cbdae2;font-size:13px}
+header b{font-size:18px;color:var(--main)}
+header span{white-space:nowrap;display:inline-block}
+p,small,dt,footer{font-size:13px;color:var(--muted)}
+a,summary{font-weight:600;color:var(--teal);text-underline-offset:3px}
+input,select,button{color:inherit;font:inherit;min-height:36px;border:1px solid #bdcdd5;border-radius:6px;padding:6px 10px;background:white}
+input{width:125px}
+select,button,summary{cursor:pointer}
+button{font-weight:600}
+button:enabled:hover,select:hover{border-color:var(--teal);background:#ecf8f6}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #14998c;outline-offset:2px}
+form{padding-block:16px;align-items:end!important}
+label{display:grid;gap:3px;color:var(--muted);font-size:13px;font-weight:600}
+label>*{color:#142d3c;font-size:14px;font-weight:400}
+nav{padding:10px 14px;border-bottom:1px solid var(--line)}
+#counter{min-width:100px;text-align:center}
+#empty,#unavailable{padding:22px;border:1px solid var(--line);border-radius:8px;background:white}
+#review,details{background:white;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 370px}
+figure{margin:0;background:#0e202c;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.legend,.tools{background:#172e3c;padding:9px 14px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:11px;height:11px;border:2px solid currentColor;border-radius:50%}
+.legend button{background:#172e3c;color:white;border-color:#78919f;min-height:30px;font-size:13px;padding:4px 10px}
+.legend button:hover:enabled{color:#102a38}
+.legend button[aria-pressed=true]{background:#e5fff9;color:#0c4c47;border-color:#e5fff9}
+.stage{position:relative;min-height:clamp(320px,50vh,700px)}
+svg{position:absolute;width:100%;height:100%;display:block}
+#overlay path,#overlay circle{fill:none;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+#overlay path{filter:drop-shadow(0 1px 1px #000)}
+#overlay circle{stroke-dasharray:3 3;stroke-width:1.5}
+#overlay{stroke:var(--other)}
+#overlay g:first-child{stroke:var(--main)}
+#overlay g.discard{stroke:var(--discard)}
+.kept #overlay g.discard{visibility:hidden}
+.plain #overlay,.peek #overlay{visibility:hidden}
+#error{position:absolute;inset:0;display:grid;place-items:center;color:#fff;background:#132b39}
+#scale{padding:5px 0 0;text-align:center;border-top:3px solid white;color:white;line-height:1.1;white-space:nowrap}
+aside{padding:18px;display:grid;align-content:start;gap:12px}
+dl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+dd{font-weight:650;font-size:20px;letter-spacing:-.5px}
+#call{padding:10px 12px;border-left:3px solid var(--teal);background:#eaf7f4;color:#154e4a}
+#call.caution{border-color:#ad732c;background:#fff6e8;color:#70451b}
+.scroll{overflow:auto;max-height:230px}
+table{width:100%;border-collapse:collapse;font-size:13px;text-align:left}
+th{position:sticky;top:0;background:#edf3f5}
+td,th{padding:6px;border-bottom:1px solid var(--line)}
+td:first-child{white-space:nowrap}
+td:nth-child(2),th:nth-child(2){text-align:right;padding-right:12px}
+td button{min-height:28px;padding:3px 7px}
+td button[aria-pressed=true]{background:#095f57;color:white;border-color:#095f57}
+.ok{color:var(--teal);font-weight:bold}
+.enclosed{color:#883c10;font-weight:650;background:#fff2df}
+#policy{margin-bottom:13px;color:#294a5b}
+.regular td small{display:block;font-size:12px}
+.regular td:nth-child(3){white-space:nowrap;font-size:12px}
+.regular td:nth-child(2){padding-right:6px;white-space:nowrap}
+.regular .scroll{max-height:270px}
+.regular td b{font-weight:650;color:var(--teal)}
+.regular tr.split b{color:#89520d}
+.regular tr.discard b{color:#a72961}
+.regular tr.discard{background:#fff8fb}
+@media(min-width:901px){
+ .regular .grid{grid-template-columns:minmax(0,1fr) 425px}
+}
+details{margin-top:14px;padding:12px 16px}
+details p{margin-top:8px;max-width:110ch}
+footer{padding:14px 0 26px;justify-content:space-between}
+@media(max-width:900px){
+ .grid{grid-template-columns:minmax(0,1fr)}
+ .stage{min-height:clamp(280px,46vh,580px)}
+ aside{padding:15px}
+ form{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))}
+ form label,form select,form input{width:100%;min-width:0}
+ form button{grid-column:span 2}
+}
+@media(max-width:540px){
+ nav{padding:10px}.legend,.tools{padding:8px 10px}.row,.legend{gap:7px}
+ label>select,label>input{font-size:13px;padding:5px}
+ #counter{min-width:70px}header b{font-size:15px}
+}
+</style>
+</head>
+<body>
+<header><div>
+  <div><p>DMD 1× &nbsp;·&nbsp; Filtered 4× + 2×</p><h1>Disconnected masks<span class="new">&nbsp;·&nbsp; 20% rule</span></h1></div>
+  <div><p>Eligible profiles across all fields</p>
+  <p class="legacy"><span>Current <b id="baseline"></b></span> &nbsp; <span>Conservative <b id="conservative"></b></span> &nbsp; <span>Split all <b id="split"></b></span></p>
+  <p class="new"><span>Before <b id="before"></b></span> &nbsp; <span>Main <b id="mainAdded"></b></span> &nbsp;
+    <span>Extras <b id="extraAdded"></b></span> &nbsp; <span>Now <b id="eligible"></b></span></p></div>
+</div></header>
+<main>
+<p id="unavailable">Open the <a href="http://127.0.0.1:8771/">20% split review</a>, the <a href="http://127.0.0.1:8770/#1/19">original split review</a> or the generated index.html with data.js and its crop images in the same folder.</p>
+<div id="app" hidden>
+<form id="filters" class="row">
+  <label>Field or field / mask<input type="search" id="search" placeholder="e.g. 1/19" autocomplete="off"></label>
+  <label>Original exclusion<select id="reason">
+    <option value="">All exclusions</option><option value="only">Disconnected only</option><option value="other">Other reasons too</option>
+  </select></label>
+  <label>First disconnected<select id="origin">
+    <option value="">All origins</option><option value="source">Single-scale mask</option><option value="fusion">During fusion</option>
+  </select></label>
+  <label>After splitting<select id="result">
+    <option value="">All outcomes</option><option value="conservative">Conservative candidates</option>
+    <option value="enclosed">Eligible enclosed islands</option>
+    <option value="many">Several eligible</option><option value="one">One eligible</option>
+    <option value="none">None eligible</option><option value="dominant">Largest ≥99%</option>
+  </select></label>
+  <button type="reset">Reset filters</button>
+</form>
+<p id="policy" class="new"></p>
+<p id="empty" role="status" hidden>No masks match these filters. Try another field or reset the filters.</p>
+<section id="review">
+  <nav aria-label="Browse masks">
+    <div class="row"><h2 id="identifier" aria-live="polite"></h2>
+      <a id="field" target="_blank" rel="noopener">Full field</a>
+      <a class="new" id="clean" target="_blank" rel="noopener">Cleaned field</a>
+    </div>
+    <div class="row"><button id="prev" aria-keyshortcuts="ArrowLeft">← Previous</button><span id="counter"></span><button id="next" aria-keyshortcuts="ArrowRight">Next →</button></div>
+  </nav>
+  <div class="grid">
+    <figure>
+      <div class="legend">
+        <div class="row">
+          <span><i style="color:var(--main)"></i> Largest piece</span>
+          <span class="legacy"><i style="color:var(--other)"></i> Other pieces</span>
+          <span class="new"><i style="color:var(--other)"></i> Split off</span>
+          <span class="new"><i style="color:var(--discard)"></i> Discarded</span>
+        </div>
+        <div class="row"><button id="fit" disabled>Fit all</button><button class="new" id="hide" aria-pressed="false">Hide discarded</button><button id="toggle" aria-pressed="true">Outlines</button></div>
+      </div>
+      <div class="stage">
+        <svg id="crop" role="img" tabindex="0" aria-label="TEM crop with outlines of the selected mask">
+          <image id="photo" preserveAspectRatio="none"></image>
+          <g id="overlay"></g>
+        </svg>
+        <p id="error" hidden>Crop unavailable. Check the image files.</p>
+      </div>
+      <figcaption class="tools"><span id="scale"></span><span>Dashed rings locate tiny pieces. Press O to toggle outlines.</span></figcaption>
+    </figure>
+    <aside>
+      <h2 id="stage"></h2>
+      <p id="why"></p>
+      <dl>
+        <div><dt>Pieces</dt><dd id="count"></dd></div>
+        <div><dt>Largest share</dt><dd id="share"></dd></div>
+        <div><dt>Other pixels</dt><dd id="extra"></dd></div>
+      </dl>
+      <p id="call"></p>
+      <div>
+        <h2>After splitting</h2>
+        <p>Select a piece ID to zoom in. Select it again to reset.</p>
+      </div>
+      <div class="scroll"><table>
+        <thead>
+          <tr class="legacy"><th>Piece ID</th><th>Pixels</th><th>Eligibility</th></tr>
+          <tr class="new"><th>Piece ID</th><th>Share</th><th>Shape</th><th>Decision</th></tr>
+        </thead>
+        <tbody id="pieces"></tbody>
+      </table></div>
+      <p class="new">S = solidity &nbsp;·&nbsp; C = circularity. Only eligible pieces contribute to the count.</p>
+      <p id="original"></p>
+    </aside>
+  </div>
+</section>
+<details>
+  <summary><span class="legacy">How the split test works</span><span class="new">How pieces are retained and counted</span></summary>
+  <p id="totals"></p>
+  <p>The original count excludes a whole label if any of its pixels form a separate island, even when the island has only a few pixels. Diagonal contact counts as connected. During fusion, an overlapping mask can overwrite pixels and cut an outline in two.</p>
+  <div class="legacy">
+  <p><strong>Split all</strong> tests every piece separately for border contact, size, fibre location and overlap ownership. The major axis must exceed 30 native pixels and the minor axis must exceed 5. Splitting changes IDs and measurements while preserving the original foreground.</p>
+  <p><strong>Conservative</strong> adds only the largest piece when it covers at least 99% of the mask, disconnection was the sole exclusion, fusion removed no pixels and that piece alone passes the checks.</p>
+  <p>Both comparisons preserve the 293 earlier removals. The original false-positive screen covered eligible profiles only. Newly eligible pieces still need review for muscle false positives, and the 99% cutoff is exploratory.</p>
+  <p><strong>Eligible enclosed islands</strong> are smaller pieces that pass the checks despite being surrounded by a different original label. They may be fragments of the surrounding profile. Touching a neighbour alone does not establish an error.</p>
+  </div>
+  <div class="new">
+    <p id="removed"></p>
+    <p>Each share uses the entire fused label before any pieces are dropped. Exactly 20% fails. Solidity measures how much of a piece’s convex hull it fills. Circularity measures how closely its area and perimeter resemble a circle. Thresholds use unrounded values.</p>
+    <p>Retained pieces get their own checks. Eligible pieces lie away from the image edge, have major and minor axes above 30 and 5 pixels respectively and have a centroid in fibre tissue owned by this field. A retained piece can fail these checks and stay in the mask.</p>
+    <p>The 293 earlier removals remain excluded. Newly eligible pieces were outside the original false-positive screen and still need visual review.</p>
+  </div>
+  <p>Outlines show a preview on the original image crop. The measurements use full-resolution masks. Field links open the corresponding cohort reports.</p>
+</details>
+<footer class="row"><span><span class="legacy">Exploratory sensitivity analysis. </span>Eligibility does not establish that a piece is a separate mitochondrion.</span>
+  <a href="components.csv" download>Download piece measurements (CSV)</a></footer>
+</div>
+</main>
+<script src="data.js"></script>
+<script>
+"use strict";
+if(window.SPLIT) start(window.SPLIT);
+function start({summary, rows}) {
+  const $ = id => document.getElementById(id);
+  const number = n => n.toLocaleString("en-US");
+  const key = r => r.field + "/" + r.id;
+  const svg = tag => document.createElementNS("http://www.w3.org/2000/svg",tag);
+  const reasons = {axis_size:"too small",edge:"image edge",outside_tissue:"outside fibre",nonowner:"other field owns it",owner_miss:"missing in owning field",disconnected:"disconnected"};
+  const explain = s => s.split("|").map(x => reasons[x] || x).join(", ");
+  const enclosed = r => r.contours.some((p,j)=>j>0 && p.enclosed && !p.reason);
+  const outcomes = {conservative:r=>r.conservative, enclosed, many:r=>r.kept>1, one:r=>r.kept===1, none:r=>!r.kept, dominant:r=>r.fraction>=.99};
+  const rule = summary.regular;
+  const offline = location.protocol === "file:";
+  const filtered = offline
+    ? (rule ? "../comparisons/" : "../../") + "cohort/4-2-filtered/"
+    : "http://127.0.0.1:8769/";
+  const cleaned = offline ? "../cohort/" : "http://127.0.0.1:8772/";
+  const accepted = p => p.decision!=="discard" && !p.reason;
+  function percentage(share) {
+    if(share<.00005) return "<0.01%";
+    if(share>=.99995) return ">99.99%";
+    const text = (share*100).toFixed(2);
+    if(text==="20.00" && share!==.2) return share>.2 ? ">20.00%" : "<20.00%";
+    return text+"%";
+  }
+  function metric(value,threshold) {
+    const text = value.toFixed(3);
+    return value<threshold && Number(text)>=threshold ? "<"+threshold.toFixed(3) : text;
+  }
+  function setupPolicy() {
+    document.body.classList.add("regular");
+    document.title = "20% split review · DMD 1×";
+    $("before").textContent = number(rule.baseline ?? summary.baseline);
+    for(const name of ["mainAdded","extraAdded","eligible"]) {
+      $(name).textContent = (name==="eligible" ? "" : "+") + number(rule[name]);
+    }
+    const shape = "solidity ≥ " + rule.solidity.toFixed(2) +
+      (rule.circularity ? " and circularity ≥ " + rule.circularity.toFixed(2) : "");
+    $("policy").textContent = (rule.restrictMain ? "" : "Keep the largest piece. ") +
+      "Split off an extra only if it occupies more than 20% of the original fused mask and has " + shape + "." +
+      (rule.excludeEnclosed ? " Discard extras enclosed by another mask." : "");
+    $("removed").textContent = "The rule discarded " + number(rule.discarded) +
+      " pieces. Their original outlines appear in pink for review. Discarded pixels no longer contribute to mitochondrial area. " +
+      number(rows.reduce((n,r)=>n+r.contours.filter(p=>p.decision==="split").length,0)) +
+      " extra pieces were retained, of which " + number(rule.extraAdded) + " passed the counting checks.";
+    $("field").textContent = "Original field";
+    $("result").replaceChildren(new Option("All outcomes",""));
+    function option(id,label,match) {
+      outcomes[id] = match;
+      $("result").add(new Option(label,id));
+    }
+    const extra = match => r => r.contours.some((p,j)=>j>0 && match(p,r));
+    option("split","Retained extras",extra(p=>p.decision==="split"));
+    option("eligible","Eligible extras",extra(p=>p.decision==="split" && accepted(p)));
+    option("qc","Retained extras failing QC",extra(p=>p.decision==="split" && p.reason));
+    option("area","Extras ≤20%",extra((p,r)=>5*p.area<=r.main+r.extra));
+    option("shape","Extras >20% failing shape",extra((p,r)=>5*p.area>r.main+r.extra &&
+      (p.solidity<rule.solidity || p.circularity<rule.circularity)));
+    option("inside","Enclosed extras",extra(p=>p.enclosed));
+    option("insideMain","Eligible enclosed mains",r=>r.contours[0].enclosed && accepted(r.contours[0]));
+    option("main","Only main eligible",r=>accepted(r.contours[0]) && !r.contours.slice(1).some(accepted));
+    option("empty","None eligible",r=>!r.contours.some(accepted));
+  }
+  function policyResult(r) {
+    const split = r.contours.filter(p=>p.decision==="split");
+    const discarded = r.contours.filter(p=>p.decision==="discard");
+    const count = r.contours.filter(accepted).length;
+    $("call").className = count ? "" : "caution";
+    $("call").textContent = count + " eligible · " + split.length + " split off · " + discarded.length +
+      " discarded (" + number(discarded.reduce((n,p)=>n+p.area,0)) + " px)";
+    if(outcomes.insideMain(r)) {
+      $("call").className = "caution";
+      $("call").textContent += ". The eligible main piece was surrounded by mask " + r.contours[0].enclosed +
+        ". Check the original field for possible double counting.";
+    }
+  }
+  function policyRow(tr,p,r) {
+    tr.className = p.decision;
+    const share = tr.insertCell(), shape = tr.insertCell(), status = tr.insertCell();
+    share.textContent = percentage(p.area/(r.main+r.extra));
+    function add(cell,tag,text) {
+      const el = document.createElement(tag);
+      el.textContent = text;
+      cell.append(el);
+    }
+    add(share,"small",number(p.area)+" px");
+    shape.textContent = "S "+metric(p.solidity,rule.solidity);
+    add(shape,"small","C "+metric(p.circularity,rule.circularity));
+    add(status,"b",({main:"Kept main",split:"Split off",discard:"Discarded"})[p.decision]);
+    add(status,"small",p.decision==="discard" ? p.why : p.reason ? explain(p.reason) : "Eligible");
+    if(p.enclosed) add(status,"small","Inside mask "+p.enclosed);
+  }
+  let list = rows, index = 0, current, zoom = -1;
+  $("unavailable").hidden = true;
+  $("app").hidden = false;
+  if(rule) setupPolicy();
+  else for(const name of ["baseline","conservative","split"]) $(name).textContent = number(summary[name]);
+  const only = rows.filter(r=>r.reason==="disconnected");
+  const source = only.filter(r=>r.origin==="source").length;
+  $("totals").textContent = "Across all fields, " + number(rows.length) + " labels had disconnected pieces. For " +
+    number(only.length) + " of these, this was the only exclusion. Of that group, " +
+    number(source) + " were already disconnected at a single scale and " + number(only.length-source) +
+    " first separated during fusion." + (rule ? "" : " In " + number(only.filter(outcomes.dominant).length) + ", the largest piece covers at least 99% of the mask.");
+  function choose(i) {
+    if(i<0 || i>=list.length) return;
+    index = i;
+    const r = current = list[i];
+    if(location.hash!=="#"+key(r)) history.replaceState(null,"","#"+key(r));
+    $("identifier").textContent = "Field " + r.field + " · Mask " + r.id;
+    $("field").href = filtered + "fields/index.html#" + key(r);
+    $("counter").textContent = number(i+1) + " of " + number(list.length);
+    $("prev").disabled = !i;
+    $("next").disabled = i===list.length-1;
+    $("original").textContent = "Original exclusion · " + explain(r.reason);
+    $("stage").textContent = r.origin==="source" ? "Already split at " + r.scale + "×" : "Separated during fusion";
+    $("why").textContent = (r.origin==="source"
+      ? "The " + r.scale + "× segmentation gave separate regions the same ID."
+      : "The " + r.scale + "× outline started as one connected piece.") +
+      (r.lost ? " Other masks overwrote " + number(r.lost) + " pixels during fusion." : " Fusion left this outline intact.");
+    $("count").textContent = r.parts;
+    $("share").textContent = percentage(r.fraction);
+    $("extra").textContent = number(r.extra);
+    if(rule) policyResult(r);
+    else {
+      $("call").className = r.conservative ? "" : "caution";
+      $("call").textContent = enclosed(r) ? "Overcount risk. A smaller piece passes the checks inside another mask. Inspect the full field before counting it." :
+        r.conservative ? "Conservative candidate. Only the largest piece passes the checks." :
+        r.kept>1 ? r.kept + " pieces pass. Check whether each is a distinct profile before counting them." :
+        r.kept ? "One piece passes. This mask falls outside the conservative criteria." : "No piece passes all checks.";
+    }
+    $("error").hidden = true;
+    const photo = $("photo");
+    photo.setAttribute("width",r.width);
+    photo.setAttribute("height",r.height);
+    photo.setAttribute("href",r.image);
+    $("pieces").replaceChildren();
+    $("pieces").parentNode.parentNode.scrollTop = 0;
+    $("overlay").replaceChildren();
+    r.contours.forEach((piece,j)=>{
+      const group = svg("g"), path = svg("path");
+      if(rule) group.classList.add(piece.decision);
+      path.setAttribute("d",piece.paths.join(" "));
+      group.append(path);
+      $("overlay").append(group);
+      const tr = $("pieces").insertRow(), button = document.createElement("button");
+      button.textContent = (j===0?"Main ":"") + piece.id;
+      button.onclick = () => focusPiece(zoom===j ? -1 : j);
+      tr.insertCell().append(button);
+      if(rule) return policyRow(tr,piece,r);
+      tr.insertCell().textContent = number(piece.area);
+      const cell = tr.insertCell();
+      cell.textContent = (piece.reason ? explain(piece.reason) : "Pass") +
+        (piece.enclosed ? " · inside mask " + piece.enclosed : piece.touches ? " · touching" : "");
+      if(piece.enclosed && !piece.reason) cell.className = "enclosed";
+      else if(!piece.reason) cell.className = "ok";
+    });
+    focusPiece(-1);
+  }
+  function focusPiece(j) {
+    zoom = j;
+    if(rule) {
+      const piece = current.contours[j];
+      if(piece?.decision==="discard" && $("crop").classList.contains("kept")) $("hide").click();
+      const cleanedId = piece?.decision==="split" ? piece.id : current.id;
+      $("clean").href = cleaned + "fields/index.html#" + current.field + "/" + cleanedId;
+    }
+    $("fit").disabled = j===-1;
+    $("pieces").querySelectorAll("button").forEach((b,k)=>b.setAttribute("aria-pressed",j===k));
+    layout();
+  }
+  function layout() {
+    if(!current || $("review").hidden) return;
+    const crop = $("crop"), groups = Array.from($("overlay").children);
+    const boxes = groups.map(g=>g.firstChild.getBBox());
+    let x=0, y=0, w=current.width, h=current.height;
+    if(zoom>=0) {
+      const b = boxes[zoom];
+      w = h = Math.max(48,1.6*Math.max(b.width,b.height));
+      x = b.x+(b.width-w)/2;
+      y = b.y+(b.height-h)/2;
+    }
+    crop.setAttribute("viewBox",[x,y,w,h].join(" "));
+    const ratio = Math.min(crop.clientWidth/w,crop.clientHeight/h);
+    if(!(ratio>0)) return;
+    groups.forEach((g,j)=>{
+      g.querySelector("circle")?.remove();
+      const b = boxes[j];
+      if(Math.max(b.width,b.height)*ratio>=16) return;
+      const ring = svg("circle");
+      ring.setAttribute("cx",b.x+b.width/2);
+      ring.setAttribute("cy",b.y+b.height/2);
+      ring.setAttribute("r",12/ratio);
+      g.append(ring);
+    });
+    const target = 105*current.nm/ratio;
+    const base = 10**Math.floor(Math.log10(target));
+    const nm = base * (target>=5*base ? 5 : target>=2*base ? 2 : 1);
+    $("scale").textContent = nm>=1000 ? nm/1000+" µm" : nm+" nm";
+    $("scale").style.width = nm*ratio/current.nm+"px";
+  }
+  function filter(target) {
+    const query = $("search").value.trim().replace(/\s/g,"").replace(/^#/,"");
+    const orig = $("origin").value, reason = $("reason").value, outcome = $("result").value;
+    list = rows.filter(r=>
+      (!query || Number(query)===r.field || query===key(r)) &&
+      (!orig || r.origin===orig) &&
+      (!reason || (r.reason==="disconnected")===(reason==="only")) &&
+      (!outcome || outcomes[outcome](r)));
+    $("review").hidden = !list.length;
+    $("empty").hidden = !!list.length;
+    choose(Math.max(0,list.findIndex(r=>key(r)===target)));
+  }
+  function navigate() {
+    const target = location.hash.slice(1);
+    if(target && !list.some(r=>key(r)===target)) $("filters").reset();
+    filter(target);
+  }
+  $("photo").addEventListener("error",()=>{$("error").hidden = false});
+  $("filters").oninput = ()=>filter(current && key(current));
+  $("filters").onreset = e=>{
+    e.preventDefault();
+    for(const id of ["search","origin","reason","result"]) $(id).value = "";
+    filter(current && key(current));
+  };
+  $("filters").onsubmit = e=>e.preventDefault();
+  $("prev").onclick = ()=>choose(index-1);
+  $("next").onclick = ()=>choose(index+1);
+  $("fit").onclick = ()=>focusPiece(-1);
+  $("hide").onclick = ()=>$("hide").setAttribute("aria-pressed",$("crop").classList.toggle("kept"));
+  $("toggle").onclick = ()=>$("toggle").setAttribute("aria-pressed",!$("crop").classList.toggle("plain"));
+  window.addEventListener("keydown",e=>{
+    if(e.altKey || e.ctrlKey || e.metaKey || e.target.matches("input,select,textarea")) return;
+    if(e.key==="ArrowLeft") choose(index-1);
+    else if(e.key==="ArrowRight") choose(index+1);
+    else if(e.code==="KeyO" && !e.repeat) $("toggle").click();
+    else if(e.code==="Space" && !e.target.matches("button,a,summary")) {
+      e.preventDefault();
+      $("crop").classList.add("peek");
+    }
+  });
+  const unpeek = ()=>$("crop").classList.remove("peek");
+  window.addEventListener("keyup",e=>{if(e.code==="Space") unpeek()});
+  window.addEventListener("blur",unpeek);
+  window.addEventListener("resize",layout);
+  window.addEventListener("hashchange",navigate);
+  navigate();
+}
+</script>
+</body>
+</html>

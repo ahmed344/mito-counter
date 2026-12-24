@@ -1,0 +1,1130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MitoCounter · TEM review</title>
+<style>
+:root{
+ --ink:#142739;--muted:#54697a;--teal:#086c64;--bright:#5ff4d1;--nav:#102434;
+ --line:#d5dfe6;--soft:#edf3f5;--white:#fff;--focus:#159282;--paper:#f3f6f8;
+ font:14px/1.45 Inter,"Segoe UI","Helvetica Neue",Arial,"Liberation Sans",system-ui,sans-serif;color:var(--ink);background:var(--paper);
+ font-variant-numeric:tabular-nums;
+}
+*{box-sizing:border-box}
+body,h1,h2,p,figure{margin:0}
+[hidden]{display:none!important}
+button,select,input,textarea{font:inherit;color:inherit;accent-color:var(--teal)}
+button,select{cursor:pointer;min-height:36px;border:1px solid var(--line);border-radius:8px;
+ background:white;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+ padding:6px 12px;font-weight:600;white-space:nowrap;transition:background .12s,border-color .12s}
+button:hover:enabled,select:hover{background:#edf5f5;border-color:#94b4b8}
+button.primary{color:white;background:var(--teal);border-color:var(--teal)}
+button.primary:hover:enabled{background:#07564f;border-color:#07564f}
+button:disabled,select:disabled{opacity:.48;cursor:default}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid #21bfae;outline-offset:3px}
+svg{width:18px;height:18px;flex-shrink:0;vertical-align:middle}
+.ico{width:36px;padding:0}
+.quiet{border-color:transparent;background:transparent}
+.row{display:flex;align-items:center;gap:10px}
+.wrap{flex-wrap:wrap}
+.between{justify-content:space-between}
+.small,small{font-size:12px;color:var(--muted)}
+h1{font-size:clamp(21px,1.8vw,28px);font-weight:680;letter-spacing:-.8px;line-height:1.2}
+h2{font-size:18px;font-weight:660;letter-spacing:-.42px;line-height:1.3}
+kbd{font:600 11px/1.5 "SFMono-Regular",Consolas,monospace;min-width:21px;padding:1px 5px;
+ border:1px solid #cfdae2;border-radius:4px;background:var(--paper);color:#516676;display:inline-block;text-align:center}
+.line{height:20px;width:1px;background:var(--line);margin:0 3px}
+.shell{width:min(100%,1840px);padding:0 clamp(16px,3vw,64px);margin:auto}
+header{background:var(--nav);color:white}
+header .shell{min-height:66px;display:flex;align-items:center;gap:clamp(20px,4vw,70px)}
+.brand{font-size:20px;letter-spacing:-.7px;font-weight:650}
+.brand svg{height:36px;width:40px;color:var(--bright)}
+header nav{display:flex;align-self:stretch;gap:26px}
+header button{background:transparent;color:#c9d6de;border:0}
+header button:hover:enabled{background:#203949;border-color:transparent;color:#fff}
+header nav button{border-radius:0;padding:0 2px;box-shadow:inset 0 -3px transparent}
+header nav button:hover:enabled{background:transparent}
+header nav [aria-pressed=true]{color:white;box-shadow:inset 0 -3px var(--bright)}
+#fileTools{margin-left:auto;gap:6px}
+#download{background:#254150;color:white}
+#download:hover:enabled{background:#345665}
+#storageNotice,#error{background:#fff1dc;color:#733c0b;padding:12px 20px;text-align:center}
+#blindNav{padding:20px 0 16px}
+#step{width:4.2em;min-height:34px;padding:2px;text-align:center;border-radius:6px;border:1px solid var(--line);background:#fff;font-size:19px;font-weight:650;appearance:textfield;-moz-appearance:textfield}
+#step::-webkit-inner-spin-button,#step::-webkit-outer-spin-button{-webkit-appearance:none}
+#progressBox{display:grid;grid-template-columns:1fr auto;gap:5px 16px;font-size:13px;width:clamp(165px,17vw,310px);margin-right:12px}
+#percent{color:var(--teal);font-weight:700}
+progress{display:block;width:100%;height:6px;grid-column:span 2;appearance:none;border:0;background:#dbe5e9;border-radius:20px;overflow:hidden}
+progress::-webkit-progress-bar{background:#dbe5e9} progress::-webkit-progress-value{background:var(--focus)}
+progress::-moz-progress-bar{background:var(--focus)}
+.panel{background:white;border:1px solid var(--line);border-radius:13px;overflow:hidden;box-shadow:0 2px 4px #0f2c4110}
+#bar{min-height:53px;padding:8px 13px;font-size:13px;gap:8px}
+#bar button{min-height:32px}
+#bar .ico{width:32px}
+#bar .row{gap:5px}
+#bar .tools{gap:7px}
+#bar [aria-pressed=true],.active{color:#065f57;background:#e2f6f0;border-color:#aadfd1}
+#bar .caption{color:var(--muted);gap:8px}
+#bar .caption svg{color:var(--teal)}
+#zoom{font:600 13px/1.4 "SFMono-Regular",Consolas,monospace;min-width:51px;text-align:center}
+#stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:3px;background:#d2dde0;position:relative}
+figure{min-width:0;height:clamp(320px,calc(100dvh - 360px),52vw);background:#11191e;
+ position:relative;isolation:isolate;overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+.tag,.ruler,.flag,.empty{position:absolute;background:#0a1c29e8;color:#fff;border:1px solid #ffffff36;
+ border-radius:7px;box-shadow:0 1px 3px #0001;backdrop-filter:blur(5px);user-select:none}
+.tag{left:15px;top:15px;padding:5px 12px;min-width:38px;text-align:center;font-size:17px;font-weight:680;pointer-events:none}
+.tag:has(span:not(:empty)){display:flex;align-items:center;gap:10px}
+.tag span{font-size:13px;font-weight:520}
+.flag{top:15px;right:15px;padding:5px 10px;font-size:13px;min-height:36px}
+.flag:hover:enabled{background:#203748;border-color:#fff}
+.flag.marked{background:#fff1dc;color:#804006}
+.empty{right:15px;bottom:15px;padding:5px 10px;font-size:12px;pointer-events:none}
+.ruler{left:15px;bottom:15px;font-size:12px;padding:4px 10px;display:flex;align-items:center;gap:10px;pointer-events:none}
+.ruler i{height:2px;background:#fff}
+#loading{position:absolute;inset:0;background:#112535;color:#ebf9fc;display:grid;place-content:center;text-align:center;padding:20px;z-index:2}
+#judge{margin:14px 0 0;padding:18px 20px}
+#judge h2{margin-bottom:3px}
+#choices{gap:8px}
+#choices button{min-height:45px;padding:7px 15px;gap:12px}
+#choices [aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:white}
+#choices [aria-pressed=true] kbd{color:#fff;background:#ffffff20;border-color:#ffffff69}
+#status{padding:10px 0 15px;font-size:13px}
+#status .quiet{color:var(--teal)}
+#statusText{color:var(--muted)}
+#detail{padding:15px 20px;margin-top:12px}
+#detailGrid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:8px}
+#detailGrid p{margin:4px 0}
+#summary{padding:18px 0 12px}
+#summary .panel{margin-top:12px;overflow:auto}
+table{width:100%;text-align:right;border-collapse:collapse;font-size:13px;white-space:nowrap}
+th,td{padding:7px 12px;border-bottom:1px solid #e6edf0}
+th{font-size:12px;font-weight:600;color:var(--muted);background:#f9fbfc}
+tr:last-child td{border-bottom:0}
+td:first-child,th:first-child{text-align:left}
+td:first-child{font-weight:600}
+tr.chosen td{background:#e5f6f2;color:#05564f}
+td button{min-height:0;padding:0;background:none;color:var(--teal);border:0}
+#summary p{margin-top:7px}
+#sources summary,#margins summary{cursor:pointer;font-weight:600;color:var(--teal)}
+#qcFields{padding:10px 0}
+#qcFields button{min-height:28px;font-size:13px}
+#sources .track{height:11px;width:100%;border-radius:4px;display:flex;overflow:hidden;background:#e6edf0}
+#sourceRows button{text-decoration:underline;text-underline-offset:3px}
+#sources th:nth-child(2){width:40%;text-align:left;min-width:160px}
+.key{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+.s1{background:#1c7682}.s2{background:#618bd4}.s8{background:#cb7129}.smulti{background:#7d5cae}
+#series{padding:10px 12px;margin:0 0 10px}
+#seriesLabel{font-weight:600}
+#fieldNav{margin:0 0 10px;gap:12px}
+#fieldNav .row{gap:5px}
+#fieldNav label{font-size:12px;color:var(--muted);font-weight:600;margin-right:2px}
+#fieldNav select{max-width:185px}
+#layer{max-width:168px;min-height:32px;padding:4px 6px}
+#fieldInfo{margin:12px 0 30px}
+#fieldInfo p{margin:5px 0}
+#fieldInfo .row{gap:14px}
+#fieldInfo small{font-size:13px}
+body.comparing figure{height:clamp(390px,calc(100dvh - 556px),50vw)}
+body.comparing:has(#summaryBody[hidden]) figure{height:clamp(390px,calc(100dvh - 323px),50vw)}
+dialog{border:0;border-radius:16px;box-shadow:0 16px 70px #041e3580;color:var(--ink);padding:24px;
+ width:min(475px,calc(100vw - 28px));max-height:90dvh}
+dialog::backdrop{background:#0b1c2b9e;backdrop-filter:blur(3px)}
+dialog p{margin:14px 0;color:#435768}
+dialog .actions{margin-top:22px;display:flex;gap:10px;justify-content:end}
+dialog label{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
+dialog input{width:17px;height:17px;margin:0}
+#issues{display:grid;grid-template-columns:1fr 1fr;gap:12px 6px}
+#targets{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#targets label{border:1px solid var(--line);padding:6px;border-radius:7px;line-height:1.2}
+#targets img{display:block;width:65px;height:65px}
+#targets canvas{width:72px;height:72px;border-radius:4px;cursor:pointer}
+#notes{display:block;width:100%;padding:10px;resize:vertical;border-radius:7px;border:1px solid var(--line);margin-top:5px}
+#help dl{display:grid;grid-template-columns:auto 1fr;gap:10px 18px}
+#help dd{margin:0}
+#message{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--nav);color:white;
+ box-shadow:0 4px 12px #16334532;border-radius:8px;padding:12px 20px;z-index:10}
+@media(min-width:1500px){#judge{padding:20px 24px}#choices button{min-width:128px}}
+@media(max-height:800px) and (min-width:900px){
+ header .shell{min-height:54px}#blindNav{padding:11px 0}#judge{padding:12px 16px;margin-top:10px}
+ #status{padding:4px 0}figure{height:clamp(280px,calc(100dvh - 298px),50vw)}
+ #bar{min-height:46px;padding:6px 12px}
+}
+@media(max-width:1110px){
+ #choices button{min-width:0;padding:7px 10px;gap:8px}
+ #judge h2{font-size:16px}.optional{display:none!important}
+ header .shell{gap:28px}header nav{gap:18px}
+ #bar{padding:8px}
+}
+@media(max-width:920px){
+ header .shell{flex-wrap:wrap;gap:0;padding-top:8px}header nav{order:3;flex:0 0 100%;min-height:44px}
+ #judge{padding:14px}#choices{flex:1 1 100%;flex-wrap:wrap}#choices button{flex:1}
+ #progressBox{min-width:125px;margin-right:0}
+ #bar .caption{font-size:12px}
+ figure{height:clamp(310px,min(55vw,calc(100dvh - 412px)),550px)}.tag,.flag{top:8px}.tag,.ruler{left:8px}.flag,.empty{right:8px}
+ .flag span{display:none}.ruler,.empty{bottom:8px}
+}
+@media(max-width:690px){
+ .shell{padding:0 9px}.brand{font-size:17px}.brand svg{width:29px}#fileTools{gap:0}#fileTools button{padding:7px}
+ #fileTools span,#bar .caption,.line,.skip{display:none!important}
+ #blindNav{padding:12px 0}#blindNav>div{flex:1 1 100%;justify-content:space-between}
+ #progressBox{flex:1;grid-template-columns:minmax(0,1fr) auto;gap:4px}progress{min-width:0}#step{font-size:16px;width:4em}
+ #bar .tools{gap:2px}#bar button{padding:5px 7px}#bar .row{gap:2px}
+ #stage{grid-template-columns:1fr;gap:2px}figure,body.comparing figure,body.comparing:has(#summaryBody[hidden]) figure{height:clamp(165px,calc((100dvh - 399px) / 2),350px)}
+ .tag{font-size:14px;min-width:30px;padding:4px 8px}.tag span{font-size:12px}
+ .ruler,.empty{font-size:11px}.flag{min-height:30px}#judge{padding:12px}#choices{gap:5px}
+ #choices button{min-height:38px;padding:6px 7px;font-size:13px}#choices kbd{display:none}
+ #detailGrid{grid-template-columns:1fr;gap:10px}#status{align-items:flex-start}
+ .small{font-size:12px}#issues,#targets{grid-template-columns:1fr}
+ #status{font-size:12px}#status button{min-height:32px}#nextOpen{font-size:13px;padding:6px 9px}
+ #judge{margin-top:8px}#status{padding-top:6px}
+}
+</style>
+</head>
+<body>
+<header>
+ <div class="shell">
+  <div class="row brand">
+   <svg viewBox="0 0 42 36" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+    <g transform="rotate(-32 21 18)">
+     <rect x="2" y="6" width="38" height="24" rx="12"/>
+     <path d="M8 19c0-6 6-9 6-4v7c0 3 5 3 5 0v-8c0-4 5-4 5 0v7c0 6 8 2 9-5"/>
+    </g>
+   </svg>
+   MitoCounter
+  </div>
+  <nav aria-label="Workspace">
+   <button id="reviewTab" aria-pressed="true" data-icon="blind">Blind review</button>
+   <button id="compareTab" aria-pressed="false" data-icon="chart">Compare methods</button>
+  </nav>
+  <div class="row" id="fileTools">
+   <button class="ico" id="helpBtn" data-icon="help" title="Instructions and keyboard shortcuts" aria-label="Instructions and keyboard shortcuts"></button>
+   <button id="upload" data-icon="upload" title="Import JSON" aria-label="Import JSON"><span>Import</span></button>
+   <input type="file" id="file" accept=".json,application/json" hidden>
+   <button id="download" data-icon="download" title="Export JSON" aria-label="Export JSON"><span>Export JSON</span></button>
+  </div>
+ </div>
+</header>
+<div id="error" hidden role="alert"></div>
+<div id="storageNotice" hidden role="alert">Browser storage unavailable. Export your work before leaving this page.</div>
+<main class="shell" hidden>
+ <section class="row wrap between" id="blindNav">
+  <div class="row">
+   <h1>Profile review</h1>
+   <span class="line"></span>
+   <button id="back" class="ico" data-icon="left" title="Previous profile (←)" aria-label="Previous profile"></button>
+   <input id="step" type="number" min="1" aria-label="Go to review number">
+   <span class="small" id="total"></span>
+   <button id="forward" class="ico" data-icon="right" title="Next profile (→)" aria-label="Next profile"></button>
+   <span id="blindCode" class="small optional"></span>
+  </div>
+  <div class="row">
+   <div id="progressBox">
+    <span id="completed"></span><span id="percent"></span>
+    <progress id="progress" value="0" aria-label="Review progress"></progress>
+   </div>
+   <button class="primary" id="nextOpen" data-icon="next" title="Next unreviewed profile (Enter)">Next unreviewed</button>
+  </div>
+ </section>
+ <section id="summary" hidden>
+  <div class="row between wrap">
+   <h1>Method comparison</h1>
+   <div class="row">
+    <span id="nFields" class="small"></span>
+    <button class="quiet" id="summaryBtn" aria-expanded="true">Hide summary</button>
+   </div>
+  </div>
+  <div id="summaryBody">
+   <div class="panel">
+    <table aria-label="Pilot totals across fields">
+     <thead><tr>
+      <th>Method</th><th>Profiles</th><th>Single scale</th><th>Added</th><th>Lost</th><th>Split</th>
+      <th>Merged</th><th>Complex</th><th>Changed</th><th>Agreed</th><th>Reviewed</th><th title="Profiles flagged by the reviewer">Flagged FP</th>
+     </tr></thead>
+     <tbody id="stats"></tbody>
+    </table>
+   </div>
+   <p class="small">Counts are before overlap and quality exclusions. Event counts compare each method with 4×. Single scale counts profiles supported by one scale.</p>
+   <p class="small">Flagged FP counts profiles explicitly marked as false positives in saved comparisons. The same 4× profile is counted once. The sample prioritises changes, so verdicts cannot estimate the overall false positive rate or recall.</p>
+   <details id="sources" style="margin-top:8px" open hidden>
+    <summary>Which scales support added profiles?</summary>
+    <div class="panel">
+     <table aria-label="Added profiles by scale support">
+      <thead><tr><th>Method</th><th>Added relative to 4×</th>
+      <th><i class="key s1"></i>1× only</th><th><i class="key s2"></i>2× only</th>
+      <th><i class="key s8"></i>8× only</th><th><i class="key smulti"></i>Multiple scales</th><th>Total</th>
+      </tr></thead><tbody id="sourceRows"></tbody>
+     </table>
+    </div>
+    <p class="small">Select a count to inspect those additions across all fields. A profile seen at just one scale deserves inspection. Scale support alone cannot establish whether a profile is real.</p>
+   </details>
+   <details id="outcomes" style="margin-top:8px">
+    <summary style="cursor:pointer;font-weight:600;color:var(--teal)">Review outcomes</summary>
+    <div class="panel">
+     <table aria-label="Review outcomes by method">
+      <thead><tr><th>Method</th><th>4× only</th><th>Candidate only</th><th>Both</th><th>Neither</th><th>Unsure</th><th>First judged after reveal</th></tr></thead>
+      <tbody id="outcomeRows"></tbody>
+     </table>
+    </div>
+    <p class="small">Counts use the first verdict for each pair, even after edits. The last column identifies first verdicts entered after opening method comparison.</p>
+   </details>
+   <details id="margins" style="margin-top:8px">
+    <summary id="qcLabel">Check fibre masks</summary>
+    <p class="small">The blue overlay marks retained fibre, including nuclei and vacuoles. Check where the sarcolemma meets pale spaces or textured material. Automatic masks may miss external tissue even in unflagged images. Hold Space to see the micrograph alone.</p>
+    <div id="qcFields" class="row wrap"></div>
+   </details>
+  </div>
+ </section>
+ <section id="series" class="row wrap between panel" hidden>
+  <div id="seriesLabel"></div>
+  <div class="row wrap">
+   <button id="prevSource" class="ico" data-icon="left" aria-label="Previous added profile"></button>
+   <span id="sourcePosition"></span>
+   <button id="nextSource" class="ico" data-icon="right" aria-label="Next added profile"></button>
+   <button id="exitSeries">Browse field</button>
+  </div>
+ </section>
+ <section id="fieldNav" class="row wrap" hidden>
+  <div class="row">
+   <label for="field">Field</label><button class="ico" id="prevField" data-icon="left" aria-label="Previous field"></button>
+   <select id="field"></select><button class="ico" id="nextField" data-icon="right" aria-label="Next field"></button>
+  </div>
+  <div class="row"><label for="config">Against 4×</label><select id="config"></select></div>
+  <div class="row"><label for="kind">Events</label><select id="kind"></select></div>
+  <div class="row">
+   <button class="ico" id="prevEvent" data-icon="left" aria-label="Previous event"></button>
+   <select id="event" aria-label="Event"></select>
+   <button class="ico" id="nextEvent" data-icon="right" aria-label="Next event"></button>
+  </div>
+ </section>
+ <section class="panel">
+  <div class="row between wrap" id="bar">
+   <div class="row caption"><span data-icon="focus"></span><span id="caption">Judge the bracketed region</span><span class="line optional"></span><span class="optional">Drag to pan · Scroll to zoom</span></div>
+   <div class="row tools wrap">
+    <select id="layer" aria-label="Area overlay" hidden>
+     <option value="">No area overlay</option><option value="tissue">Fibre area</option>
+     <option value="owned">Owned region</option><option value="mixed">Shared SS / IMF</option>
+    </select>
+    <button data-icon="outline" aria-pressed="true" id="outlines" title="Toggle outlines (O)">Outlines</button>
+    <span class="line"></span>
+    <div class="row">
+     <button id="minus" class="ico quiet" data-icon="minus" title="Zoom out (−)" aria-label="Zoom out"></button>
+     <span id="zoom" title="Image display zoom relative to native pixels"></span>
+     <button id="plus" class="ico quiet" data-icon="plus" title="Zoom in (+)" aria-label="Zoom in"></button>
+    </div>
+    <span class="line"></span>
+    <button id="fit" class="quiet" data-icon="full" title="Show the full field (F)" aria-label="Show full field"><span class="skip">Full field</span></button>
+    <button id="reset" class="quiet" data-icon="reset" title="Reset view (R)" aria-label="Reset view"><span class="skip">Reset</span></button>
+   </div>
+  </div>
+  <div id="stage">
+   <figure>
+    <canvas id="canvasA" aria-label="View A"></canvas>
+    <figcaption class="tag">A<span id="labelA"></span></figcaption>
+    <button class="flag" id="flagA" data-icon="flag" title="Flag issues in A" aria-label="Flag issues in A"><span>Flag issue</span></button>
+    <div class="ruler"><i></i><span></span></div><div class="empty" id="emptyA" hidden>No target outline</div>
+   </figure>
+   <figure>
+    <canvas id="canvasB" aria-label="View B"></canvas>
+    <figcaption class="tag">B<span id="labelB"></span></figcaption>
+    <button class="flag" id="flagB" data-icon="flag" title="Flag issues in B" aria-label="Flag issues in B"><span>Flag issue</span></button>
+    <div class="ruler"><i></i><span></span></div><div class="empty" id="emptyB" hidden>No target outline</div>
+   </figure>
+   <div id="loading" role="status">Loading micrograph…</div>
+  </div>
+ </section>
+ <section class="panel row between wrap" id="judge">
+  <div><h2>Which result matches the image?</h2><p class="small">An empty prediction can be correct. <span class="optional">Flag issues separately.</span></p></div>
+  <div class="row" id="choices" role="group" aria-label="Verdict">
+   <button data-value="both"><kbd>1</kbd>Both</button>
+   <button data-value="A"><kbd>2</kbd>A only</button>
+   <button data-value="B"><kbd>3</kbd>B only</button>
+   <button data-value="neither"><kbd>4</kbd>Neither</button>
+   <button data-value="unsure"><kbd>5</kbd>Unsure</button>
+  </div>
+ </section>
+ <section class="row between wrap" id="status">
+  <span class="row" id="statusText" role="status"></span>
+  <div class="row">
+   <button id="addNote" data-icon="note" class="quiet">Add note</button>
+   <button id="reveal" data-icon="eye" disabled>Reveal this pair</button>
+  </div>
+ </section>
+ <section id="detail" class="panel" hidden>
+  <div class="row between wrap"><h2 id="detailHead"></h2><span class="small" id="detailField"></span></div>
+  <div id="detailGrid"></div>
+ </section>
+ <section id="fieldInfo" hidden></section>
+</main>
+<dialog id="gate">
+ <h2>Reveal the five methods?</h2>
+ <p id="gateMessage"></p>
+ <p>Comparison mode shows the scale settings and supporting detections for every field. Returning to blind review hides the labels again. Your export records when you opened this view.</p>
+ <div class="actions"><button data-close>Stay blinded</button><button id="unblind" class="primary">Reveal methods</button></div>
+</dialog>
+<dialog id="flagDialog">
+ <h2 id="issueHeading"></h2>
+ <section id="profileFlags"><p>Mark each highlighted outline that has no corresponding mitochondrial profile.</p><div id="targets"></div></section>
+ <p>Other issues in the target region</p>
+ <div id="issues"></div>
+ <div class="actions"><button data-close>Cancel</button><button id="applyFlag" class="primary">Save flags</button></div>
+</dialog>
+<dialog id="noteDialog">
+ <h2>Review note</h2>
+ <p>Record any observations about this pair.</p>
+ <textarea id="notes" rows="5" maxlength="2000" aria-label="Review note"></textarea>
+ <div class="actions"><button data-close>Cancel</button><button id="applyNote" class="primary">Save note</button></div>
+</dialog>
+<dialog id="help">
+ <h2>Review guide</h2>
+ <p>Both panels show the same TEM field. Bright outlines mark the profiles under review. Faint outlines show neighbouring detections. Judge the entire region inside the corner marks, including missing profiles.</p>
+ <p>Choose every side that matches the image. When an outline has no supporting profile, use <b>Flag issue</b> to mark it explicitly. A disagreement alone does not establish a false positive.</p>
+ <dl>
+  <dt><kbd>1</kbd> – <kbd>5</kbd></dt><dd>Save a verdict</dd>
+  <dt><kbd>Enter</kbd></dt><dd>Next unreviewed pair</dd>
+  <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Previous or next pair or event</dd>
+  <dt><kbd>O</kbd> / hold <kbd>Space</kbd></dt><dd>Toggle outlines / view the image alone</dd>
+  <dt><kbd>+</kbd> <kbd>−</kbd></dt><dd>Zoom both panels</dd>
+  <dt><kbd>F</kbd> / <kbd>R</kbd></dt><dd>Full field / reset</dd>
+ </dl>
+ <p>Drag either panel to pan. Scroll to zoom at the pointer. The scale bar follows the image calibration. Export your JSON file regularly to back up this browser’s local review.</p>
+ <div class="actions"><button class="primary" data-close>Done</button></div>
+</dialog>
+<div id="message" role="status" hidden></div>
+<script src="data.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const all=s=>[...document.querySelectorAll(s)];
+const icons={
+ blind:'M3 3l18 18 M10 5.3a11 11 0 0 1 2-.2c6 0 10 7 10 7s-1 2-3 3.8M6 6.8A16 16 0 0 0 2 12s4 7 10 7c1.8 0 3.4-.5 4.8-1.3 M9 9a4 4 0 0 0 5.4 5.5',
+ chart:'M4 20V4m0 16h16M9 15V9m5 6V4m5 11v-4',
+ help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M9 9a3 3 0 1 1 5 2l-2 2v1m0 3v.2',
+ download:'M4 15v5h16v-5M12 3v12m-5-5 5 5 5-5',
+ upload:'M4 15v5h16v-5M12 15V3m-5 5 5-5 5 5',
+ left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',next:'M4 12h15m-6-6 6 6-6 6',
+ focus:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6 M8 13c0-2 3-5 5-5 5 0 3 8-2 8-2 0-3-1-3-3Z',
+ outline:'M8 5c5 0 5-3 9-1 3 1 5 5 3 8s0 7-4 8S5 20 4 16 2 5 8 5Z',
+ minus:'M5 12h14',plus:'M5 12h14m-7-7v14',
+ full:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
+ reset:'M4 4v6h6M4 10a8.5 8.5 0 1 1 1 7',
+ flag:'M5 21V4c6-4 8 4 15 0v10c-7 4-9-4-15 0',
+ note:'M15 4H4v16h16V9M10 14l1-4 8-8 3 3-8 8-4 1Z',
+ eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm7 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
+ check:'M4 12l5 5L20 6',
+ save:'M5 4h11l4 4v12H4V4h1m3 0v6h8V4M8 20v-6h8v6'
+};
+function icon(which){
+ const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+ svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+ svg.innerHTML='<path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="'+icons[which]+'"/>';
+ return svg;
+}
+all('[data-icon]').forEach(b=>b.prepend(icon(b.dataset.icon)));
+all('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+const main=document.querySelector('main');
+const sides=['A','B'], choices=all('[data-value]');
+const issues=['Missed profile','Split','Merge','Boundary error','Other'];
+const kinds={added:'Added',lost:'Lost',split:'Split',merge:'Merged',complex:'Complex',changed:'Changed outline',agreement:'Agreement'};
+const number=n=>n.toLocaleString('en-US');
+const time=()=>new Date().toISOString();
+const scales=config=>config.split('-').map(x=>x+'×').join(' + ');
+const setPressed=(e,value)=>e.setAttribute('aria-pressed',String(value));
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+function node(type,text,cls){
+ const e=document.createElement(type);e.textContent=text;if(cls)e.className=cls;return e;
+}
+let messageTimer;
+function notify(msg){
+ clearTimeout(messageTimer);$('message').textContent=msg;$('message').hidden=false;
+ messageTimer=setTimeout(()=>$('message').hidden=true,3600);
+}
+function formatOptions(el,rows){
+ el.replaceChildren(...rows.map(([value,text])=>new Option(text,String(value))));
+}
+
+const data=window.PILOT;
+let review,storageKey,index=0,current=null,mode='review',reveal=false,field=null;
+let events=[],activeSide,ready=false,loadId=0,peek=false,outlines=true;
+let series=null;
+let view={x:0,y:0,zoom:1},target=null,drag=null,frame;
+const byId=new Map(), fieldMap=new Map();
+const inReview=()=>mode==='review';
+const item=()=>data.queue[index];
+const stored=()=>review.records[item().id];
+const completed=()=>Object.values(review.records).filter(row=>row.verdict).length;
+const pairOrder=q=>q.swap?[q.config,'4']:['4',q.config];
+const idsFor=(q,side)=>((side==='A')===!!q.swap ? q.test : q.base);
+const objectsFor=side=>{
+ if(!current||!field)return [];
+ const ids=new Set(idsFor(current,side));
+ return field.mask.labels[pairOrder(current)[sides.indexOf(side)]].filter(o=>ids.has(o.id));
+};
+function blank(){
+ return {verdict:null,issues:{A:[],B:[]},falsePositives:{A:[],B:[]},note:'',
+ reviewedAt:null,firstVerdict:null,firstReviewedAt:null,revealedAt:null,updatedAt:null};
+}
+function validateReview(candidate){
+ // The import is restricted to this run and the exact IDs presented in each pair.
+ const validVerdict=v=>choices.some(c=>c.dataset.value===v);
+ const date=v=>v==null||(typeof v==='string'&&Number.isFinite(Date.parse(v)));
+ const check=value=>{if(!value)throw Error('The review file does not match this pilot or contains invalid entries.');};
+ check(candidate?.version===1&&candidate.run===data.run&&candidate.records&&typeof candidate.records==='object'&&!Array.isArray(candidate.records)&&date(candidate.unblindedAt));
+ const result={version:1,run:data.run,unblindedAt:candidate.unblindedAt||null,records:Object.create(null)};
+ for(const [id,r] of Object.entries(candidate.records)){
+  const q=byId.get(id);
+  check(q&&r&&(r.verdict===null||validVerdict(r.verdict))&&typeof r.note==='string'&&r.note.length<=2000);
+  check(date(r.reviewedAt)&&date(r.firstReviewedAt)&&date(r.updatedAt)&&date(r.revealedAt)&&(!r.revealedAt||r.verdict));
+  check(!r.firstVerdict||validVerdict(r.firstVerdict));
+  const row=blank();
+  for(const key of ['verdict','firstVerdict','note','reviewedAt','firstReviewedAt','revealedAt','updatedAt'])row[key]=r[key]??row[key];
+  for(const side of sides){
+   const flags=r.issues?.[side],fps=r.falsePositives?.[side];
+   check(Array.isArray(flags)&&flags.every(i=>issues.includes(i)));
+   check(Array.isArray(fps)&&fps.every(i=>idsFor(q,side).includes(i)));
+   row.issues[side]=[...new Set(flags)];row.falsePositives[side]=[...new Set(fps)];
+  }
+  result.records[id]=row;
+ }
+ return result;
+}
+function persist(){
+ try{
+  localStorage.setItem(storageKey,JSON.stringify(review));$('storageNotice').hidden=true;
+ }catch{$('storageNotice').hidden=false;}
+}
+function updateRecord(update){
+ if(!inReview()||!ready)return;
+ const row=stored()||blank();update(row);row.updatedAt=time();review.records[item().id]=row;
+ persist();reviewState();
+}
+function saveVerdict(value){
+ updateRecord(row=>{
+  row.verdict=value;row.reviewedAt=time();
+  if(!row.firstVerdict){row.firstVerdict=value;row.firstReviewedAt=row.reviewedAt;}
+ });
+}
+function exportJson(){
+ const content=JSON.stringify({...review,exportedAt:time()},null,2);
+ const url=URL.createObjectURL(new Blob([content],{type:'application/json'}));
+ const a=document.createElement('a');a.href=url;
+ a.download='mitocounter-review-'+time().replace(/[:.]/g,'-')+'.json';
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+async function importJson(){
+ const chosen=$('file').files[0];$('file').value='';if(!chosen)return;
+ try{
+  const loaded=validateReview(JSON.parse(await chosen.text()));
+  const count=Object.values(loaded.records).filter(v=>v.verdict).length;
+  if(!confirm('Import '+count+' saved verdicts? This replaces the current review in this browser. Export your current work first if you need a backup.'))return;
+  // Preserve any exposure that already took place in this browser.
+  loaded.unblindedAt=[loaded.unblindedAt,review.unblindedAt].filter(Boolean).sort()[0]||null;
+  review=loaded;persist();index=firstOpen();enterReview();notify('Review imported');
+ }catch(e){notify('Import failed. '+e.message);}
+}
+function firstOpen(){
+ return Math.max(0,data.queue.findIndex(q=>!review.records[q.id]?.verdict));
+}
+function nextOpen(){
+ for(let n=1;n<=data.queue.length;n++){
+  const i=(index+n)%data.queue.length;
+  if(!review.records[data.queue[i].id]?.verdict){showReview(i);return;}
+ }
+ notify('All pairs reviewed. Export your JSON file to keep a backup.');
+}
+function reviewState(){
+ const row=stored(),count=completed(),total=data.queue.length;
+ $('progress').value=count;$('completed').textContent=number(count)+' of '+number(total)+' reviewed';
+ $('percent').textContent=(count<total?Math.floor(100*count/total):100)+'%';
+ $('nextOpen').disabled=count===total;
+ $('back').disabled=index===0;$('forward').disabled=index===total-1;
+ $('step').value=index+1;$('blindCode').textContent=item().code;
+ $('reveal').disabled=!ready||!row?.verdict;
+ $('reveal').lastChild.textContent=reveal?'Hide details':'Reveal this pair';
+ $('addNote').disabled=!ready;
+ $('addNote').lastChild.textContent=row?.note?'Edit note':'Add note';
+ choices.forEach(b=>{b.disabled=!ready;setPressed(b,b.dataset.value===row?.verdict);});
+ for(const side of sides){
+  const count=row?row.issues[side].length+row.falsePositives[side].length:0;
+  const btn=$('flag'+side);btn.disabled=!ready;btn.classList.toggle('marked',count>0);
+  btn.querySelector('span').textContent=count?count+' flagged':'Flag issue';
+ }
+ let status='Your verdicts save in this browser';
+ if(row?.verdict)status='Verdict saved';
+ else if(row)status='Draft saved · choose a verdict';
+ if(!$('storageNotice').hidden)status='In memory only · export a backup';
+ if(review.unblindedAt)status+=' · Methods previously revealed';
+ else if(row?.revealedAt)status+=' · Pair previously revealed';
+ $('statusText').replaceChildren(icon(row?.verdict?'check':'save'),status);
+}
+const maskLoads=new Map();
+function readMask(code){
+ if(window.MASKS?.[code])return Promise.resolve(window.MASKS[code]);
+ if(maskLoads.has(code))return maskLoads.get(code);
+ const promise=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');script.src='masks/'+encodeURIComponent(code)+'.js';
+  const fail=()=>{maskLoads.delete(code);reject(Error('Missing mask data for this field.'));};
+  script.onerror=fail;
+  script.onload=()=>window.MASKS?.[code]?resolve(window.MASKS[code]):fail();
+  document.head.append(script);
+ });
+ maskLoads.set(code,promise);return promise;
+}
+function readImage(code){
+ return new Promise((resolve,reject)=>{
+  const img=new Image();
+  img.onload=()=>img.naturalWidth===data.size&&img.naturalHeight===data.size?resolve(img):reject(Error('Unexpected micrograph dimensions.'));
+  img.onerror=()=>reject(Error('Missing image for this field.'));
+  img.src='images/'+encodeURIComponent(code)+'.jpg';
+ });
+}
+async function loadField(code,done){
+ const token=++loadId;ready=false;drag=null;peek=false;reveal=false;
+ $('loading').textContent='Loading micrograph…';$('loading').hidden=false;
+ $('detail').hidden=true;$('fieldInfo').replaceChildren();
+ for(const side of sides){
+  $('label'+side).textContent='';$('empty'+side).hidden=true;
+  $('flag'+side).hidden=!inReview();
+ }
+ if(inReview())reviewState();
+ try{
+  if(field?.code!==code){
+   const [mask,img]=await Promise.all([readMask(code),readImage(code)]);
+   if(token!==loadId)return;
+   field={code,mask,img};
+  }
+  done();
+  ready=true;resetView();refreshLabels();
+  if(inReview())reviewState();
+  $('loading').hidden=true;
+ }catch(e){
+  if(token!==loadId)return;
+  ready=false;$('loading').textContent=e.message+' Check the offline report files.';
+  if(inReview())reviewState();
+ }
+}
+function showReview(i){
+ index=clamp(i,0,data.queue.length-1);current=item();
+ loadField(item().code,()=>{
+  for(const side of sides)if(objectsFor(side).length!==idsFor(current,side).length)throw Error('Profile masks do not match this pair.');
+ });
+}
+function switchMode(next){
+ series=null;$('series').hidden=true;
+ mode=next;const blind=inReview();document.body.classList.toggle('comparing',!blind);
+ for(const id of ['blindNav','judge','status'])$(id).hidden=!blind;
+ for(const id of ['summary','fieldNav','fieldInfo','layer'])$(id).hidden=blind;
+ setPressed($('reviewTab'),blind);setPressed($('compareTab'),!blind);
+ $('layer').value='';$('detail').hidden=true;outlines=true;setPressed($('outlines'),true);
+ $('caption').textContent=blind?'Judge the bracketed region':'Select an outline to inspect';
+}
+function enterReview(){switchMode('review');showReview(index);}
+function requestCompare(){
+ if(!inReview())return;
+ const n=completed();
+ $('gateMessage').textContent=number(n)+' of '+number(data.queue.length)+' pairs reviewed. '+
+  (n<data.queue.length?'We recommend finishing the blind review first.':'You have reviewed every queued pair.');
+ $('gate').showModal();
+}
+function openComparison(){
+ $('gate').close();
+ if(!review.unblindedAt){review.unblindedAt=time();persist();}
+ switchMode('compare');
+ $('field').value=item().code;$('config').value=item().config;showField();
+}
+function listMargins(){
+ const flagged=data.fields.filter(f=>f.qc);
+ $('qcLabel').textContent='Check fibre masks · '+flagged.length+' of '+data.fields.length+' flagged';
+ for(const f of [null,...flagged]){
+  const btn=node('button',f?f.code:'Inspect current field');
+  btn.onclick=()=>{
+   if(series){series=null;$('series').hidden=true;$('fieldNav').hidden=false;}
+   if(f)$('field').value=f.code;
+   $('layer').value='tissue';outlines=false;setPressed($('outlines'),false);
+   showField();$('fieldNav').scrollIntoView({block:'start'});
+  };
+  $('qcFields').append(btn);
+ }
+}
+const groups=['1','2','8','multi'];
+function sourceRows(totals){
+ if(!data.additions)return;
+ $('sources').hidden=false;
+ $('sourceRows').replaceChildren();
+ const max=Math.max(1,...Array.from(totals.values(),s=>s.added));
+ for(const [cfg,groupsBySource] of Object.entries(data.additions)){
+  const tr=node('tr'),bar=node('td'),track=node('div','','track');
+  tr.classList.toggle('chosen',cfg===$('config').value);
+  bar.append(track);tr.append(node('td',scales(cfg)),bar);
+  for(const key of groups){
+   const list=groupsBySource[key]||[],n=list.length;
+   const td=node('td');
+   if(n){
+    const name=key==='multi'?'Multiple scales':key+'× only';
+    const segment=node('div','','s'+key);segment.style.width=100*n/max+'%';
+    const btn=node('button',number(n));
+    btn.title='Inspect '+number(n)+' additions · '+scales(cfg)+' · '+name;
+    btn.setAttribute('aria-label',btn.title);
+    btn.onclick=()=>{
+     $('layer').value='';outlines=true;setPressed($('outlines'),true);
+     series={cfg,name,list,index:0};
+     $('fieldNav').hidden=true;$('series').hidden=false;
+     visitSource(0);
+     $('series').scrollIntoView({block:'start'});
+    };
+    track.append(segment);td.append(btn);
+   }else td.textContent='—';
+   tr.append(td);
+  }
+  tr.append(node('td',number(totals.get(cfg).added)));
+  $('sourceRows').append(tr);
+ }
+}
+function visitSource(pos){
+ const {list,cfg,name}=series;
+ series.index=clamp(pos,0,list.length-1);
+ const [code,id]=list[series.index];
+ $('field').value=code;$('config').value=cfg;
+ $('seriesLabel').textContent=scales(cfg)+' · '+name+' · '+code+' · Profile '+id;
+ $('sourcePosition').textContent=number(series.index+1)+' of '+number(list.length);
+ $('prevSource').disabled=series.index===0;$('nextSource').disabled=series.index===list.length-1;
+ showField();
+}
+function summarize(){
+ const totals=new Map(data.configs.map(c=>[c,{count:0,single:0,...Object.fromEntries(Object.keys(kinds).map(k=>[k,0]))}]));
+ for(const f of data.fields)for(const [c,stats] of totals){
+  for(const key of Object.keys(stats))stats[key]+=f.stats[c][key]||0;
+ }
+ const fp=Object.fromEntries(data.configs.map(c=>[c,new Set()]));
+ const done=Object.fromEntries(data.configs.map(c=>[c,0]));
+ const n=Object.fromEntries(data.configs.map(c=>[c,0]));
+ for(const q of data.queue)pairOrder(q).forEach((config,i)=>{
+  n[config]++;
+  const row=review.records[q.id];if(!row?.verdict)return;
+  done[config]++;
+  row.falsePositives[sides[i]].forEach(id=>fp[config].add(q.code+'|'+id));
+ });
+ $('stats').replaceChildren();
+ sourceRows(totals);
+ $('outcomeRows').replaceChildren();
+ for(const cfg of data.configs.filter(c=>c!=='4')){
+  const values={base:0,test:0,both:0,neither:0,unsure:0,after:0};
+  for(const q of data.queue){
+   const row=review.records[q.id];
+   if(q.config!==cfg||!row?.verdict)continue;
+   const verdict=row.firstVerdict||row.verdict;
+   const target=sides.includes(verdict)?(pairOrder(q)[sides.indexOf(verdict)]==='4'?'base':'test'):verdict;
+   values[target]++;
+   if(review.unblindedAt&&(row.firstReviewedAt||row.reviewedAt)>=review.unblindedAt)values.after++;
+  }
+  const tr=document.createElement('tr');tr.classList.toggle('chosen',cfg===$('config').value);
+  for(const val of [scales(cfg),...Object.values(values).map(number)])tr.append(node('td',val));
+  $('outcomeRows').append(tr);
+ }
+ for(const [c,s] of totals){
+  const tr=document.createElement('tr'),td=document.createElement('td');
+  if(c==='4')td.textContent='4× baseline';
+  else{
+   const btn=node('button',scales(c));btn.onclick=()=>{$('config').value=c;showField();};
+   td.append(btn);
+  }
+  tr.append(td);tr.classList.toggle('chosen',c===$('config').value);
+  const eventCounts=Object.keys(kinds).map(k=>c==='4'?'—':number(s[k]));
+  for(const val of [number(s.count),number(s.single),...eventCounts,number(done[c])+' / '+number(n[c]),done[c]?number(fp[c].size):'—'])tr.append(node('td',val));
+  $('stats').append(tr);
+ }
+}
+function selectedEvents(){
+ const config=$('config').value,allEvents=field.mask.events[config];
+ const singleIds=new Set(field.mask.labels[config].filter(o=>o.votes.length===1).map(o=>o.id));
+ return {'':allEvents,...Object.fromEntries(Object.keys(kinds).map(k=>[k,allEvents.filter(e=>e.kind===k)])),
+  single:allEvents.filter(e=>e.test.some(id=>singleIds.has(id)))};
+}
+function showField(){
+ if(series&&($('field').value!==series.list[series.index][0]||$('config').value!==series.cfg)){
+  series=null;$('series').hidden=true;$('fieldNav').hidden=false;
+ }
+ current=null;events=[];summarize();
+ $('prevField').disabled=$('field').selectedIndex===0;
+ $('nextField').disabled=$('field').selectedIndex===data.fields.length-1;
+ for(const id of ['kind','event','nextEvent','prevEvent'])$(id).disabled=true;
+ loadField($('field').value,()=>{
+  const all=selectedEvents();
+  formatOptions($('kind'),Object.entries(all).map(([k,arr])=>[k,(k==='single'?'Single scale':kinds[k]||'All events')+' ('+arr.length+')']));
+  $('kind').disabled=false;
+  if(series){
+   const id=series.list[series.index][1];
+   $('kind').value='added';filterEvents(true);
+   const idx=events.findIndex(e=>e.test[0]===id);
+   if(idx<0)throw Error('Missing added instance.');
+   selectEvent(idx);
+  }else filterEvents(true);
+ });
+}
+function filterEvents(startFull=false){
+ events=selectedEvents()[$('kind').value];
+ const opts=events.map((e,i)=>[i,(i+1)+' · '+kinds[e.kind]]);
+ formatOptions($('event'),[[-1,'Whole field'],...opts]);
+ $('event').disabled=!events.length;
+ selectEvent(startFull||!events.length?-1:0);
+}
+function selectEvent(i){
+ const n=clamp(i,-1,events.length-1);
+ $('event').value=String(n);
+ $('prevEvent').disabled=n===-1;$('nextEvent').disabled=n>=events.length-1;
+ current=n<0?null:{...events[n],config:$('config').value,code:field.code,swap:false};
+ if(ready){resetView();refreshLabels();}
+}
+function refreshLabels(){
+ const visible=!inReview()||reveal;
+ const configs=current?pairOrder(current):['4',$('config').value];
+ const show=visible&&!!current;
+ $('detail').hidden=!show;$('detailGrid').replaceChildren();
+ if(show){
+  $('detailHead').textContent=kinds[current.kind]+' · relative to 4×';
+  $('detailField').textContent=field.code+(current.iou==null?'':' · Mask IoU '+current.iou.toFixed(3));
+ }
+ sides.forEach((side,i)=>{
+  const config=configs[i],objects=objectsFor(side);
+  $('label'+side).textContent=visible?scales(config)+(config==='4'?' baseline':''):'';
+  $('empty'+side).hidden=!current||!!objects.length||!outlines||peek;
+  if(!show)return;
+  const section=document.createElement('div');
+  section.append(node('b',side+' · '+scales(config)));
+  if(!objects.length)section.append(node('p','No target profile'));
+  for(const o of objects){
+   const source='Outline from '+o.source+'×';
+   section.append(node('p','Profile '+o.id+' · '+Number(o.area).toFixed(4)+' µm² · '+source+' · Detected at '+o.votes.join('×, ')+'×'));
+  }
+  $('detailGrid').append(section);
+ });
+ if(!inReview()){
+  const f=fieldMap.get(field.code),config=$('config').value,stats=f.stats[config];
+  const info=$('fieldInfo'),counts=node('div','','row wrap');
+  counts.append(node('b',field.code),node('span','4× baseline · '+f.stats['4'].count+' profiles'),
+   node('span',scales(config)+' · '+stats.count+' profiles'),node('span',stats.single+' single-scale profiles'));
+  if(f.qc)counts.append(node('b','Check fibre boundary'));
+  info.replaceChildren(counts);
+  const descriptions={
+   tissue:(f.reviewed?'Reviewed':'Estimated')+' fibre area includes intracellular structures. '+
+    (f.excluded==null?'':(100*f.excluded).toFixed(2)+'% excluded. ')+
+    (f.flags?.length?'Check '+f.flags.map(flag=>({low_texture:'low texture',ambiguous_border:'ambiguous border',large_pale_interior:'large pale interior',large_exclusion:'large excluded area',check_boundary:'fibre boundary'})[flag]||flag).join(', ')+'. ':'')+
+    'Hold Space to compare with the micrograph.',
+   owned:'Area assigned to this field by the nearest-centre rule, before applying the fibre mask.',
+   mixed:'Area covered by both SS and IMF acquisitions, before applying the fibre mask.'
+  };
+  const key=$('layer').value;
+  if(key)info.append(node('p',descriptions[key]+(field.mask[key]?.length?'':' No marked area in this field.')));
+  info.append(node('small',series?'Use the arrows to step through additions. Choose Browse field to inspect other outlines.':'Select an outline in either panel to inspect its event. Drag to pan both panels. Scroll to zoom.'));
+ }
+}
+// Coordinates are native pixels. The two panels share a single camera and are
+// rendered independently at the display pixel ratio for thin, sharp contours.
+const panels=all('figure canvas');
+const cache=new WeakMap();
+function geometry(polygons){
+ if(cache.has(polygons))return cache.get(polygons);
+ const path=new Path2D();
+ let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity;
+ for(const poly of polygons){
+  if(poly.length<4)continue;
+  path.moveTo(poly[0],poly[1]);
+  for(let i=0;i<poly.length;i+=2){
+   const x=poly[i],y=poly[i+1];
+   if(i)path.lineTo(x,y);
+   left=Math.min(x,left);right=Math.max(x,right);top=Math.min(y,top);bottom=Math.max(y,bottom);
+  }
+  path.closePath();
+ }
+ const value={path,left,top,right,bottom};cache.set(polygons,value);return value;
+}
+function targetBounds(){
+ const bounds=sides.flatMap(objectsFor).map(o=>geometry(o.paths)).filter(g=>isFinite(g.left));
+ if(!current)return null;
+ if(!bounds.length)return {left:current.x-50,right:current.x+50,top:current.y-50,bottom:current.y+50};
+ return {left:Math.min(...bounds.map(g=>g.left)),right:Math.max(...bounds.map(g=>g.right)),
+  top:Math.min(...bounds.map(g=>g.top)),bottom:Math.max(...bounds.map(g=>g.bottom))};
+}
+function screenSpan(){return Math.max(1,Math.min(panels[0].clientWidth,panels[0].clientHeight));}
+function fitField(){
+ if(!ready)return;
+ view={x:data.size/2,y:data.size/2,zoom:screenSpan()/data.size,screen:screenSpan()};paint();
+}
+function resetView(){
+ if(!ready)return;
+ target=targetBounds();
+ if(!current){fitField();return;}
+ const width=target.right-target.left,height=target.bottom-target.top;
+ const span=Math.max(current.span||0,1.42*Math.max(width,height),150);
+ view={x:current.x,y:current.y,zoom:screenSpan()/Math.min(span,data.size),screen:screenSpan()};
+ // Leave room for context near the image margin without hiding the selection.
+ const inset=Math.min(span*.26,data.size/2);
+ view.x=clamp(view.x,inset,data.size-inset);view.y=clamp(view.y,inset,data.size-inset);
+ paint();
+}
+function zoomBy(factor,dx=0,dy=0){
+ if(!ready)return;
+ const before=view.zoom,after=clamp(before*factor,screenSpan()/data.size,16);
+ view.x=clamp(view.x+dx*(1/before-1/after),0,data.size);
+ view.y=clamp(view.y+dy*(1/before-1/after),0,data.size);
+ view.zoom=after;paint();
+}
+function drawFocus(ctx,x,y,w,h){
+ const length=Math.min(16,w*.32,h*.32);
+ ctx.beginPath();
+ for(const [a,b] of [[0,0],[1,0],[0,1],[1,1]]){
+  const px=x+a*w,py=y+b*h;
+  ctx.moveTo(px+(a?-length:length),py);ctx.lineTo(px,py);
+  ctx.lineTo(px,py+(b?-length:length));
+ }
+ ctx.lineJoin='round';ctx.lineWidth=4;ctx.strokeStyle='#071e2699';ctx.stroke();
+ ctx.lineWidth=2;ctx.strokeStyle='#fff';ctx.stroke();
+}
+function stroke(ctx,path,zoom,selected){
+ ctx.lineJoin='round';
+ if(selected){
+  ctx.strokeStyle='#032b2abb';ctx.lineWidth=3.7/zoom;ctx.stroke(path);
+  ctx.strokeStyle='#5ff4d1';ctx.lineWidth=2.1/zoom;
+ }else{ctx.strokeStyle='#e6fffa95';ctx.lineWidth=1.1/zoom;}
+ ctx.stroke(path);
+}
+function displayRuler(canvas,width){
+ const pxPerNm=view.zoom/data.nm;
+ const desired=Math.min(93,width*.22)/pxPerNm;
+ const power=10**Math.floor(Math.log10(desired));
+ const unit=[1,2,5,10].map(v=>power*v).sort((a,b)=>Math.abs(a-desired)-Math.abs(b-desired))[0];
+ const ruler=canvas.parentElement.querySelector('.ruler');
+ ruler.firstElementChild.style.width=(unit*pxPerNm)+'px';
+ ruler.lastElementChild.textContent=unit>=1000?unit/1000+' µm':unit+' nm';
+}
+function renderPanel(canvas,i){
+ const w=canvas.clientWidth,h=canvas.clientHeight,ratio=Math.min(3,window.devicePixelRatio||1);
+ if(!w||!h)return;
+ const cw=Math.round(w*ratio),ch=Math.round(h*ratio);
+ if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;}
+ const ctx=canvas.getContext('2d',{alpha:false}),z=view.zoom;
+ ctx.setTransform(ratio,0,0,ratio,0,0);
+ ctx.fillStyle='#11191e';ctx.fillRect(0,0,w,h);
+ const tx=w/2-view.x*z,ty=h/2-view.y*z;
+ ctx.save();ctx.translate(tx,ty);ctx.scale(z,z);ctx.imageSmoothingQuality='high';
+ ctx.drawImage(field.img,0,0,data.size,data.size);
+ const layer=$('layer').value;
+ if(!inReview()&&layer&&!peek&&field.mask[layer]?.length){
+  const region=geometry(field.mask[layer]).path;
+  const color={tissue:'#6cceff',owned:'#ffca60',mixed:'#fc90c2'}[layer];
+  ctx.fillStyle=color+'38';ctx.fill(region,'evenodd');
+  ctx.strokeStyle=color;ctx.lineWidth=2/z;ctx.stroke(region);
+ }
+ const cfg=current?pairOrder(current)[i]:i?$('config').value:'4';
+ if(outlines&&!peek){
+  const ids=new Set(current?idsFor(current,sides[i]):[]);
+  const selected=[];
+  for(const o of field.mask.labels[cfg]){
+   const g=geometry(o.paths);
+   if(g.left*z+tx>w||g.top*z+ty>h||g.right*z+tx<0||g.bottom*z+ty<0)continue;
+   if(!current||ids.has(o.id))selected.push(g.path);
+   else stroke(ctx,g.path,z,false);
+  }
+  for(const path of selected)stroke(ctx,path,z,true);
+ }
+ ctx.restore();
+ if(target&&outlines&&!peek){
+  const pad=11;
+  drawFocus(ctx,target.left*z+tx-pad,target.top*z+ty-pad,
+   (target.right-target.left)*z+2*pad,(target.bottom-target.top)*z+2*pad);
+ }
+ displayRuler(canvas,w);
+ $('empty'+sides[i]).hidden=!current||!!idsFor(current,sides[i]).length||!outlines||peek;
+}
+function paint(){
+ if(frame)return;
+ frame=requestAnimationFrame(()=>{
+  frame=0;if(!ready)return;
+  $('zoom').textContent=Math.round(100*view.zoom)+'%';
+  panels.forEach(renderPanel);
+ });
+}
+function inspectAt(canvas,i,e){
+ if(inReview()||series||!ready||peek||!outlines)return;
+ const rect=canvas.getBoundingClientRect();
+ const x=view.x+(e.clientX-rect.left-rect.width/2)/view.zoom;
+ const y=view.y+(e.clientY-rect.top-rect.height/2)/view.zoom;
+ const ctx=canvas.getContext('2d');ctx.save();ctx.resetTransform();
+ const labels=field.mask.labels[i?$('config').value:'4'];
+ const found=labels.find(o=>ctx.isPointInPath(geometry(o.paths).path,x,y,'evenodd'));ctx.restore();
+ if(!found)return;
+ const match=ev=>(i?ev.test:ev.base).includes(found.id);
+ if(!events.some(match)){
+  $('kind').value='';filterEvents(true);
+ }
+ const idx=events.findIndex(match);
+ if(idx>=0)selectEvent(idx);else notify('This outline has no comparison event.');
+}
+function attachPanel(canvas,i){
+ canvas.addEventListener('wheel',e=>{
+  e.preventDefault();const box=canvas.getBoundingClientRect();
+  zoomBy(Math.exp(clamp(-e.deltaY*.0025,-.6,.6)),e.clientX-box.left-box.width/2,e.clientY-box.top-box.height/2);
+ },{passive:false});
+ canvas.onpointerdown=e=>{
+  if(e.button!==0||!ready||!e.isPrimary)return;
+  canvas.setPointerCapture(e.pointerId);
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,startX:view.x,startY:view.y,moved:false};
+ };
+ canvas.onpointermove=e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(!drag.moved&&Math.hypot(dx,dy)<3)return;
+  drag.moved=true;
+  view.x=clamp(drag.startX-dx/view.zoom,0,data.size);view.y=clamp(drag.startY-dy/view.zoom,0,data.size);
+  paint();
+ };
+ canvas.onpointerup=e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  const click=!drag.moved;drag=null;
+  if(click)inspectAt(canvas,i,e);
+ };
+ canvas.onlostpointercapture=()=>drag=null;
+}
+function checkbox(label,value,checked){
+ const box=document.createElement('input');box.type='checkbox';box.value=value;box.checked=checked;
+ const wrapper=node('label','');wrapper.append(box,label);return wrapper;
+}
+function thumbnail(o){
+ const g=geometry(o.paths),c=document.createElement('canvas');
+ c.width=c.height=160;const ctx=c.getContext('2d');
+ const z=110/Math.max(1,g.right-g.left,g.bottom-g.top);
+ ctx.translate(80,80);ctx.scale(z,z);ctx.translate(-(g.left+g.right)/2,-(g.top+g.bottom)/2);
+ ctx.drawImage(field.img,0,0);stroke(ctx,g.path,z,true);return c;
+}
+function flag(side){
+ if(!inReview()||!ready)return;
+ activeSide=side;const row=stored()||blank();const objs=objectsFor(side);
+ $('issueHeading').textContent='Flag issues in '+side;
+ $('profileFlags').hidden=!objs.length;$('targets').replaceChildren();
+ for(const o of objs){
+  const label=checkbox('False positive',o.id,row.falsePositives[side].includes(o.id));
+  label.insertBefore(thumbnail(o),label.lastChild);$('targets').append(label);
+ }
+ $('issues').replaceChildren(...issues.map(issue=>checkbox(issue,issue,row.issues[side].includes(issue))));
+ $('flagDialog').showModal();
+}
+function saveFlags(){
+ const checked=selector=>all(selector+' input:checked').map(box=>box.value);
+ updateRecord(row=>{
+  row.issues[activeSide]=checked('#issues');
+  row.falsePositives[activeSide]=checked('#targets').map(Number);
+ });
+ $('flagDialog').close();
+}
+function revealPair(){
+ if(!inReview()||!ready||!stored()?.verdict)return;
+ reveal=!reveal;
+ if(reveal&&!stored().revealedAt)updateRecord(row=>row.revealedAt=time());
+ reviewState();refreshLabels();
+ if(reveal)$('detail').scrollIntoView({block:'nearest'});
+}
+function toggleOutlines(){outlines=!outlines;setPressed($('outlines'),outlines);paint();}
+function stepField(n){
+ const i=$('field').selectedIndex+n;
+ if(i>=0&&i<data.fields.length){$('field').selectedIndex=i;showField();}
+}
+function keydown(e){
+ if(e.ctrlKey||e.altKey||e.metaKey||document.querySelector('dialog[open]'))return;
+ const control=e.target.tagName;
+ if(['INPUT','TEXTAREA','SELECT'].includes(control))return;
+ const k=e.key.toLowerCase();
+ if(k===' '&&control!=='BUTTON'){e.preventDefault();if(!peek){peek=true;paint();}return;}
+ if((k==='+'||k==='='||k==='-')&&ready){e.preventDefault();zoomBy(k==='-'?.8:1.25);return;}
+ if(e.repeat)return;
+ if(k==='?'||k==='h')$('help').showModal();
+ if(k==='o')toggleOutlines();
+ if(k==='r')resetView();
+ if(k==='f')fitField();
+ if(k==='arrowleft'||k==='arrowright'){
+  e.preventDefault();const d=k==='arrowleft'?-1:1;
+  if(inReview())showReview(index+d);
+  else if(series)visitSource(series.index+d);
+  else if(ready)selectEvent(Number($('event').value)+d);
+ }
+ if(!inReview())return;
+ if(k==='enter'&&control!=='BUTTON'){e.preventDefault();nextOpen();}
+ if(/^[1-5]$/.test(k))saveVerdict(choices[Number(k)-1].dataset.value);
+}
+function bindUI(){
+ $('prevSource').onclick=()=>visitSource(series.index-1);
+ $('nextSource').onclick=()=>visitSource(series.index+1);
+ $('exitSeries').onclick=()=>{
+  series=null;$('series').hidden=true;$('fieldNav').hidden=false;
+  if(ready)refreshLabels();
+ };
+ $('helpBtn').onclick=()=>$('help').showModal();
+ $('download').onclick=exportJson;
+ $('upload').onclick=()=>$('file').click();$('file').onchange=importJson;
+ $('reviewTab').onclick=()=>{if(!inReview())enterReview();};
+ $('compareTab').onclick=requestCompare;$('unblind').onclick=openComparison;
+ $('step').onchange=()=>{
+  const n=Number($('step').value);if(Number.isInteger(n)&&n>=1&&n<=data.queue.length)showReview(n-1);
+  else $('step').value=index+1;
+ };
+ $('step').onkeydown=e=>{if(e.key==='Enter')$('step').blur();};
+ $('back').onclick=()=>showReview(index-1);$('forward').onclick=()=>showReview(index+1);
+ $('nextOpen').onclick=nextOpen;
+ $('reveal').onclick=revealPair;
+ $('addNote').onclick=()=>{$('notes').value=stored()?.note||'';$('noteDialog').showModal();};
+ $('applyNote').onclick=()=>{updateRecord(row=>row.note=$('notes').value);$('noteDialog').close();};
+ $('applyFlag').onclick=saveFlags;
+ sides.forEach(s=>$('flag'+s).onclick=()=>flag(s));
+ choices.forEach(btn=>btn.onclick=()=>saveVerdict(btn.dataset.value));
+ $('outlines').onclick=toggleOutlines;
+ $('fit').onclick=fitField;$('reset').onclick=resetView;
+ $('plus').onclick=()=>zoomBy(1.25);$('minus').onclick=()=>zoomBy(.8);
+ $('summaryBtn').onclick=()=>{
+  const body=$('summaryBody');body.hidden=!body.hidden;
+  $('summaryBtn').textContent=body.hidden?'Show summary':'Hide summary';
+  $('summaryBtn').setAttribute('aria-expanded',String(!body.hidden));
+ };
+ $('field').onchange=showField;$('config').onchange=showField;
+ $('prevField').onclick=()=>stepField(-1);$('nextField').onclick=()=>stepField(1);
+ $('kind').onchange=()=>filterEvents();$('event').onchange=()=>selectEvent(Number($('event').value));
+ $('prevEvent').onclick=()=>selectEvent(Number($('event').value)-1);
+ $('nextEvent').onclick=()=>selectEvent(Number($('event').value)+1);
+ $('layer').onchange=()=>{if(ready){refreshLabels();paint();}};
+ panels.forEach(attachPanel);
+ new ResizeObserver(()=>{
+  if(!ready)return;
+  // Maintain the same physical field of view across resizes and orientation changes.
+  const span=screenSpan();
+  if(view.screen&&span!==view.screen)view.zoom*=span/view.screen;
+  view.screen=span;paint();
+ }).observe($('stage'));
+ document.addEventListener('keydown',keydown);
+ document.addEventListener('keyup',e=>{if(e.key===' '){peek=false;paint();}});
+ // Mouse-activated controls should not capture the next review shortcut.
+ document.addEventListener('click',e=>{if(e.detail&&e.target.closest('button'))e.target.closest('button').blur();});
+ window.addEventListener('blur',()=>{peek=false;drag=null;paint();});
+}
+function start(){
+ if(!data?.queue?.length||!data?.fields?.length||!(data.nm>0)||!(data.size>0))throw Error('Pilot data unavailable. Open the viewer next to data.js, images and masks.');
+ data.queue.forEach(q=>byId.set(String(q.id),q));data.fields.forEach(f=>fieldMap.set(f.code,f));
+ if(byId.size!==data.queue.length||fieldMap.size!==data.fields.length)throw Error('Duplicate field or review identifier.');
+ storageKey='mitocounter:pilot:v1:'+data.run;
+ review={version:1,run:data.run,unblindedAt:null,records:Object.create(null)};
+ let saved;
+ try{saved=localStorage.getItem(storageKey);}catch{$('storageNotice').hidden=false;}
+ if(saved){
+  try{review=validateReview(JSON.parse(saved));}
+  catch{throw Error('This browser contains an incompatible review for this run. Open a separate browser profile to avoid overwriting it.');}
+ }
+ $('nFields').textContent=number(data.fields.length)+' pilot fields';
+ $('step').max=data.queue.length;$('total').textContent='of '+number(data.queue.length);
+ $('progress').max=data.queue.length;
+ formatOptions($('field'),data.fields.map(f=>[f.code,f.code+(f.qc?' · Check boundary':'')]));
+ formatOptions($('config'),data.configs.filter(c=>c!=='4').map(c=>[c,scales(c)]));
+ listMargins();bindUI();main.hidden=false;index=firstOpen();enterReview();
+}
+try{start();}catch(e){$('error').textContent=e.message;$('error').hidden=false;}
+</script>
+</body>
+</html>

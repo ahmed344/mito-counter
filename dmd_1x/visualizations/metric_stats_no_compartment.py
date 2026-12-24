@@ -16,7 +16,7 @@ import yaml
 sns.set_style("whitegrid")
 plt.switch_backend("Agg")
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
@@ -343,6 +343,7 @@ def generate_superplots_for_metrics(
     hue_column: str,
     output_dir_suffix: str,
     x_label_builder: Callable[[str, str], str],
+    violin_only: bool = False,
 ) -> None:
     """Generate no-compartment superviolin and superbeeswarm plots.
 
@@ -385,6 +386,8 @@ def generate_superplots_for_metrics(
             hue_order_override=hue_order,
             output_dir_suffix=output_dir_suffix,
         )
+        if violin_only:
+            continue
         dmd_stats_utils.plot_super_beeswarm(
             data=data,
             x=x_column,
@@ -608,7 +611,14 @@ def generate_instance_outputs(df_instance: pd.DataFrame, units: dict[str, str]) 
     )
 
 
-def generate_image_summary_outputs(df_image_summary: pd.DataFrame, units: dict[str, str]) -> None:
+def generate_image_summary_outputs(
+    df_image_summary: pd.DataFrame,
+    units: dict[str, str],
+    figure_dir: Path = IMAGE_SUMMARY_FIGURES_DIR,
+    muscle_summary_csv: Path = BAYESIAN_IMAGE_SUMMARY_MUSCLE_SUMMARY_CSV,
+    *,
+    paper_plots_only: bool = False,
+) -> None:
     """Generate no-compartment image-summary plots and statistics CSVs.
 
     Args:
@@ -627,31 +637,33 @@ def generate_image_summary_outputs(df_image_summary: pd.DataFrame, units: dict[s
         if metric not in EXCLUDED_IMAGE_SUMMARY_METRICS
     ]
 
-    genotype_summary_df = load_bayesian_superplot_annotations(summary_csv=BAYESIAN_IMAGE_SUMMARY_CSV)
-    genotype_annotation_mode = load_superplot_annotation_mode(config_yaml=BAYESIAN_IMAGE_SUMMARY_CONFIG_YAML)
-    generate_superplots_for_metrics(
-        data=df_image_summary,
-        metrics=metrics,
-        save_dir=IMAGE_SUMMARY_FIGURES_DIR,
-        x_order=muscles,
-        hue_order=conditions,
-        unit_dict=units,
-        summary_df=genotype_summary_df,
-        annotation_mode=genotype_annotation_mode,
-        x_column="Muscle_Group",
-        hue_column="Condition",
-        output_dir_suffix="",
-        x_label_builder=build_muscle_label,
-    )
+    if not paper_plots_only:
+        genotype_summary_df = load_bayesian_superplot_annotations(summary_csv=BAYESIAN_IMAGE_SUMMARY_CSV)
+        genotype_annotation_mode = load_superplot_annotation_mode(config_yaml=BAYESIAN_IMAGE_SUMMARY_CONFIG_YAML)
+        generate_superplots_for_metrics(
+            data=df_image_summary,
+            metrics=metrics,
+            save_dir=figure_dir,
+            x_order=muscles,
+            hue_order=conditions,
+            unit_dict=units,
+            summary_df=genotype_summary_df,
+            annotation_mode=genotype_annotation_mode,
+            x_column="Muscle_Group",
+            hue_column="Condition",
+            output_dir_suffix="",
+            x_label_builder=build_muscle_label,
+        )
 
     muscle_summary_df = load_bayesian_superplot_annotations(
-        summary_csv=BAYESIAN_IMAGE_SUMMARY_MUSCLE_SUMMARY_CSV
+        summary_csv=muscle_summary_csv
     )
     muscle_annotation_mode = load_superplot_annotation_mode(config_yaml=BAYESIAN_MUSCLE_IMAGE_SUMMARY_CONFIG_YAML)
     generate_superplots_for_metrics(
         data=df_image_summary,
         metrics=metrics,
-        save_dir=IMAGE_SUMMARY_FIGURES_DIR,
+        save_dir=figure_dir,
+        violin_only=paper_plots_only,
         x_order=ordered_genotype_groups(conditions),
         hue_order=muscles,
         unit_dict=units,
@@ -662,6 +674,9 @@ def generate_image_summary_outputs(df_image_summary: pd.DataFrame, units: dict[s
         output_dir_suffix="_muscle",
         x_label_builder=build_genotype_label,
     )
+
+    if paper_plots_only:
+        return
 
     genotype_statistics = compute_genotype_statistics(
         data=df_image_summary,

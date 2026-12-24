@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+    cat <<'HELP'
+Run from the repository root with Linux Bash and Docker.
+
+  ./dmd_1x/reproduce build
+  ./dmd_1x/reproduce sample <raw.dm3> <output-dir>
+  ./dmd_1x/reproduce results <cohort-csv-dir> <output-dir> [--fits <posterior-dir>]
+  ./dmd_1x/reproduce refit <cohort-csv-dir> <output-dir>
+HELP
+}
+
+fail() { echo "$*" >&2; exit 2; }
+
+repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
+image=mito-counter:dmd-tem
+action=${1:-help}
+case "$action" in
+    help|-h|--help) usage; exit 0 ;;
+    build)
+        [[ $# == 1 ]] || fail "Usage: ./dmd_1x/reproduce build"
+        exec docker build --target tem -t "$image" "$repo/.devcontainer"
+        ;;
+    sample|results|refit) ;;
+    *) usage >&2; exit 2 ;;
+esac
+shift
+case $# in
+    2) ;;
+    4) [[ "$action" == results && "$3" == --fits ]] || fail "Only results accepts --fits <posterior-dir>." ;;
+    *) usage >&2; exit 2 ;;
+esac
+
+input=$(realpath -e -- "$1") || fail "Input does not exist: $1"
+output=$(realpath -m -- "$2")
+workdir=/workspaces/mito-counter
+docker_args=(--rm --pull=never --user "$(id -u):$(id -g)" -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1
+             -w "$workdir" -v "$repo:$workdir:ro")
+container_input=/input
+if [[ "$action" == sample ]]; then
+    [[ -f "$input" && ${input,,} == *.dm3 ]] || fail "Expected a raw DM3 file: $input"
+    # The original two parent directory names encode muscle, genotype, compartment and animal.
+    compartment_dir=$(dirname -- "$input")
+    group_dir=$(dirname -- "$compartment_dir")
+    container_input="/input/${group_dir##*/}/${compartment_dir##*/}/${input##*/}"
+    docker_args+=(--gpus all)
+else
+    [[ -d "$input" ]] || fail "Expected a directory of study CSVs: $input"
+fi
+docker_args+=(-v "$input:$container_input:ro")
+study_args=("$action" "$container_input" /output)
+if [[ $# == 4 ]]; then
+    fits=$(realpath -e -- "$4") || fail "Fit directory does not exist: $4"
+    [[ -d "$fits" ]] || fail "Expected a directory of fit summaries: $fits"
+    [[ "$output" != "$fits" && "$fits" != "${output%/}/"* ]] || fail "Choose an output folder separate from the fits."
+    docker_args+=(-v "$fits:/fits:ro")
+    study_args+=(--fits /fits)
+fi
+[[ "$output" != "$input" && "$input" != "${output%/}/"* ]] || fail "Choose an output folder separate from the inputs."
+mkdir -p -- "$output"
+exec {lock_fd}<"$output"
+flock -n "$lock_fd" || fail "Another run is writing to $output"
+echo "Writing to $output"
+exec docker run "${docker_args[@]}" -v "$output:/output" "$image" python -m dmd_1x.study "${study_args[@]}"

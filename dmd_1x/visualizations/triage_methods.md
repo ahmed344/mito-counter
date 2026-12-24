@@ -1,0 +1,40 @@
+# Screening muscle-like detections in the December repeat
+
+This exploratory analysis starts with 7,953 eligible primary profiles across 498 fields in the 4× + 2× run. One field has no eligible profiles. Every original measurement and mask remains available. The screen does not address missed mitochondria, excluded profiles or segmentation splits and mergers in general.
+
+## Read the two previews
+
+- **Conservative** excludes 145 candidates. Each passed a strict image and scale rule, and both blinded AI readings called it a likely false positive. This is the preferred sensitivity analysis.
+- **Additional** contains 148 more possible errors on which both readings agreed, outside the strict rule. The **expanded** preview removes both sets, 293 profiles in total. It includes 11 with support from both scales. Treat this as a sensitivity check, particularly because only a selected subset received visual assessments.
+- **Check** contains 542 profiles left in both previews, including 38 uncertain profiles and two likely mitochondria that passed the strict image rule. **Lower concern** contains 7,118. Absence of a flag is no guarantee of identity.
+- Recomputed tables include primary SS and IMF, the separate sensitivity view excluding shared SS–IMF tissue, and the pooled view. Each uses the existing tissue windows, field ownership, calibration and original exclusions. The screen removes the flagged owner centroids and their owned foreground pixels. It retains partial foreground elsewhere. The pipeline recomputes density, mitochondrial area fraction, morphology, neighbour distances, Voronoi areas, spatial curves and paired comparisons. Select a single view before aggregation.
+- These are sensitivity analyses with three animals per genotype. The score ranks concern on this collection. It is uncalibrated. Crop readings can confuse dark, swollen, fragmented or poorly resolved mitochondria with other structures. Expert annotation is needed to estimate precision or loss of true mitochondria.
+
+## How to review
+
+Inspect a crop, hold Space to hide the outline and use the full-field link for context. Crops show the illumination-corrected image. The linked cohort viewer shows the original unfiltered field and labels. Scale bars reflect native pixel size. A dark margin outside an image indicates padding.
+
+Blind review hides scores, specimen labels, AI calls and group names. The 96-profile set shuffles 24 profiles per group. It is deliberately enriched, so the percentage rejected cannot be interpreted as a cohort error rate. Previously viewed profiles can recur. Use 1 for Keep, 2 for Reject and 3 for Unsure. Decisions stay in this browser and origin. Export JSON to preserve a copy. Import accepts the same review version and asks before replacing conflicting decisions. Neither preview is changed by the buttons.
+
+## What was measured
+
+All intensity measurements use the corrected TIFF at 2.183 nm per pixel. The field median and the 10th to 90th percentile range divided by 2.5631 set the intensity origin and scale in downsampled tissue. The inside mask omits up to six pixels from the boundary. The outer ring spans 8–50 pixels from it and excludes other detections and pixels outside tissue.
+
+- **Texture** is the core 90th minus 10th percentile after light smoothing. Relative texture compares the same quantity with the ring. **Bright interior** is the fraction above one field scale unit. The upper tail and size of the largest bright island were also examined.
+- **Contrast** is the absolute difference in median intensity between core and ring. Paired flanks across the contour give a separate measure of local intensity changes.
+- **Alignment** is the cosine of twice the difference in dominant line angle, from intensity gradients. +1 means parallel and −1 perpendicular. Coherence downweights directions that are poorly defined. **Continuity** measures whether the bright and dark pattern persists across the outline in the dominant direction, using shifts of 20, 32 and 48 native pixels. The perpendicular shifts provide a comparison.
+- **Circularity** measures overall roundness. The exploratory upper-fifth width divided by overall width separated the two classes weakly, and would depend on field orientation. It was omitted from the fitted models. **Solidity** measures the fraction of the convex hull filled by the mask.
+- **Rim contrast** is the median dark dip near the outline relative to the darker of two nearby flanks. Rim support is the fraction of valid contour samples with a dip over 0.45 units. Dark rim depth uses the field median as reference. Normal edge strength, interior detail at two smoothing scales and dark interior values were tested as well. If the rim cannot be measured, the strict rule cannot exclude the profile.
+- **Scale IoU** compares the fused mask with its best overlapping instance at the other scale in the same image. This differs from the original fusion votes.
+
+## Sampling, models and limitations
+
+Two blinded AI readings of each of 2,084 unique outlined crops were recorded without specimen labels, scores or scale assignments. The readers use the same model family and can share mistakes. T means likely mitochondrial material even if the mask is imperfect. F means a likely false positive. In later rounds M specifies a likely muscle mimic and counts as F. Any uncertain or conflicting reading becomes U. There were 293 agreed likely false positives, 1,306 agreed likely mitochondrial profiles and 485 unresolved. The remaining 5,869 profiles have no visual call.
+
+1. The development sample had 576 profiles balanced by rat, muscle, compartment and scale support. The first model used 409 agreed calls. It initially flagged 286 profiles across the cohort.
+2. The second sample mixed all 216 remaining initial flags with 144 intermediate and 216 lower-scoring profiles. Among those 216 flags, 130 were agreed likely false positives, 21 likely mitochondrial and 65 uncertain. The initial rule was revised after this review.
+3. The refined logistic model adds dark rim depth, very dark core values and line continuity. It uses 841 agreed calls from the first two samples. Each rat is scored with a model fitted on the other five rats, including their median imputation and standardization. Genotype, muscle, compartment, rat identity and field ID are excluded from predictors. Thresholds were chosen using this cohort. No external test collection was used.
+4. A separate follow-up of 452 profiles mixed the remaining intermediate queue with lower-concern controls. Among its 317 agreed calls, 41 were likely false positives. ROC AUC was 0.772 for the proposed texture, contrast, orientation, brightness and circularity features, 0.846 with additional shape and boundary features, 0.886 with scale support and 0.897 with the refined model. The follow-up sample was selected using the first model. A final residual search mixed 336 profiles selected for muscle-like texture regardless of scale with 144 controls. It found seven further likely false positives with dual support. These are exploratory ranking comparisons on selected profiles.
+5. The strict rule requires refined score ≥ 0.85, 4×-only support, other-scale IoU < 0.20, dark rim depth < 1.50, rim support < 0.55 and median contrast < 1.0. Of 185 candidates, 145 also passed the two-reading requirement. The preview uses those 145. Agreement is part of the selection rule and cannot be used to claim accuracy.
+
+In scores.csv, field_id and Id identify the profile. The proposed and expanded columns are the two exclusion indicators. The action column uses flag, extra, check and keep for the four interface groups. Columns a and b are the original AI readings and v is their combined call. Empty calls indicate unreviewed profiles. Feature medians use all clear readings with available values. A single-feature AUC below 0.5 means low values tend to indicate false positives. In ablation.csv, only followup and residual were excluded from the refined fitting samples.

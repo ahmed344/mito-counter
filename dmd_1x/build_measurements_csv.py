@@ -39,12 +39,6 @@ from dmd.build_measurements_csv import (  # noqa: E402
 
 INPUT_ROOT = REPO_ROOT / "data" / "HDD" / "Data" / "DMD_1X" / "Processed"
 RESULTS_ROOT = REPO_ROOT / "data" / "HDD" / "Data" / "DMD_1X" / "results"
-OUTPUT_CSV = RESULTS_ROOT / "measurements.csv"
-OUTPUT_CLEANED_CSV = RESULTS_ROOT / "measurements_cleaned.csv"
-OUTPUT_SS_SUMMARY_CSV = RESULTS_ROOT / "measurements_cleaned_ss_summary.csv"
-OUTPUT_IMF_SUMMARY_CSV = RESULTS_ROOT / "measurements_cleaned_imf_summary.csv"
-OUTPUT_NO_COMPARTMENT_CLEANED_CSV = RESULTS_ROOT / "measurements_cleaned_no_compartment.csv"
-OUTPUT_NO_COMPARTMENT_SUMMARY_CSV = RESULTS_ROOT / "measurements_cleaned_no_compartment_summary.csv"
 
 GROUP_DIRECTORY_RE = re.compile(r"^(TA|EOM)_(WT|DMD)$", re.IGNORECASE)
 COMPARTMENT_DIRECTORY_RE = re.compile(r"^(SS|IMF)_([0-9]+)$", re.IGNORECASE)
@@ -165,13 +159,14 @@ def load_image_records(input_root: Path) -> dict[ImageKey, ImageRecord]:
     """Load per-image metadata and calibration for the DMD_1X dataset.
 
     Args:
-        input_root (Path): Root directory containing processed DMD_1X image outputs.
+        input_root (Path): Processed directory or the metadata JSON of a single image.
 
     Returns:
         dict[ImageKey, ImageRecord]: Mapping from image identity to metadata records.
     """
     records: dict[ImageKey, ImageRecord] = {}
-    for metadata_path in sorted(input_root.rglob("*.json")):
+    metadata_paths = [input_root] if input_root.is_file() else sorted(input_root.rglob("*.json"))
+    for metadata_path in metadata_paths:
         image_label = metadata_path.stem
         metrics_path = metadata_path.with_name(f"{image_label}_segmented_metrics.csv")
         if not metrics_path.is_file():
@@ -790,24 +785,23 @@ def write_measurements_csv(
     return rows_written, pixel_size_source_counts
 
 
-def main() -> None:
-    """Build consolidated, cleaned, and summary DMD_1X measurement CSV files.
+def main(input_root: Path = INPUT_ROOT, results_root: Path = RESULTS_ROOT) -> None:
+    """Aggregate a processed tree or one image's metadata into the chosen directory."""
+    if not input_root.exists():
+        raise FileNotFoundError(f"Input not found: {input_root}")
+    output_csv = results_root / "measurements.csv"
+    output_cleaned_csv = results_root / "measurements_cleaned.csv"
+    output_ss_summary_csv = results_root / "measurements_cleaned_ss_summary.csv"
+    output_imf_summary_csv = results_root / "measurements_cleaned_imf_summary.csv"
+    output_no_compartment_cleaned_csv = results_root / "measurements_cleaned_no_compartment.csv"
+    output_no_compartment_summary_csv = results_root / "measurements_cleaned_no_compartment_summary.csv"
 
-    Args:
-        None: This function does not accept arguments.
-
-    Returns:
-        None: Writes CSV files to ``data/HDD/Data/DMD_1X/results`` and prints a summary.
-    """
-    if not INPUT_ROOT.is_dir():
-        raise FileNotFoundError(f"Input root not found: {INPUT_ROOT}")
-
-    image_records = load_image_records(INPUT_ROOT)
+    image_records = load_image_records(input_root)
     if not image_records:
-        raise ValueError(f"No DMD_1X image records found under: {INPUT_ROOT}")
+        raise ValueError(f"No DMD_1X image records found under: {input_root}")
 
     measurement_rows, pixel_size_source_counts = write_measurements_csv(
-        output_csv=OUTPUT_CSV,
+        output_csv=output_csv,
         image_records=image_records,
     )
     (
@@ -817,47 +811,47 @@ def main() -> None:
         removed_disconnected_parts,
         total_rows,
     ) = clean_measurements_csv(
-        measurements_csv=OUTPUT_CSV,
-        cleaned_csv=OUTPUT_CLEANED_CSV,
+        measurements_csv=output_csv,
+        cleaned_csv=output_cleaned_csv,
         image_records=image_records,
     )
     ss_summary_rows = write_compartment_summary_csv(
-        cleaned_csv=OUTPUT_CLEANED_CSV,
-        summary_csv=OUTPUT_SS_SUMMARY_CSV,
+        cleaned_csv=output_cleaned_csv,
+        summary_csv=output_ss_summary_csv,
         image_records=image_records,
         compartment=SS_LABEL,
     )
     imf_summary_rows = write_compartment_summary_csv(
-        cleaned_csv=OUTPUT_CLEANED_CSV,
-        summary_csv=OUTPUT_IMF_SUMMARY_CSV,
+        cleaned_csv=output_cleaned_csv,
+        summary_csv=output_imf_summary_csv,
         image_records=image_records,
         compartment=IMF_LABEL,
     )
     no_compartment_rows = write_no_compartment_measurements_csv(
-        cleaned_csv=OUTPUT_CLEANED_CSV,
-        no_compartment_csv=OUTPUT_NO_COMPARTMENT_CLEANED_CSV,
+        cleaned_csv=output_cleaned_csv,
+        no_compartment_csv=output_no_compartment_cleaned_csv,
     )
     no_compartment_summary_rows = write_no_compartment_summary_csv(
-        cleaned_csv=OUTPUT_CLEANED_CSV,
-        summary_csv=OUTPUT_NO_COMPARTMENT_SUMMARY_CSV,
+        cleaned_csv=output_cleaned_csv,
+        summary_csv=output_no_compartment_summary_csv,
         image_records=image_records,
     )
 
     removed_total = removed_axis_size + removed_edge_touch + removed_disconnected_parts
     print(f"Loaded DMD_1X image records: {len(image_records)}")
-    print(f"Wrote full measurements CSV: {OUTPUT_CSV}")
+    print(f"Wrote full measurements CSV: {output_csv}")
     print(f"Wrote full measurement rows: {measurement_rows}")
-    print(f"Wrote cleaned measurements CSV: {OUTPUT_CLEANED_CSV}")
+    print(f"Wrote cleaned measurements CSV: {output_cleaned_csv}")
     print(
         "Cleaning summary: "
         f"total={total_rows}, kept={kept_rows}, removed={removed_total}, "
         f"axis_size={removed_axis_size}, image_edge={removed_edge_touch}, "
         f"disconnected_parts={removed_disconnected_parts}"
     )
-    print(f"Wrote SS summary CSV: {OUTPUT_SS_SUMMARY_CSV}")
-    print(f"Wrote IMF summary CSV: {OUTPUT_IMF_SUMMARY_CSV}")
-    print(f"Wrote no-compartment cleaned CSV: {OUTPUT_NO_COMPARTMENT_CLEANED_CSV}")
-    print(f"Wrote no-compartment summary CSV: {OUTPUT_NO_COMPARTMENT_SUMMARY_CSV}")
+    print(f"Wrote SS summary CSV: {output_ss_summary_csv}")
+    print(f"Wrote IMF summary CSV: {output_imf_summary_csv}")
+    print(f"Wrote no-compartment cleaned CSV: {output_no_compartment_cleaned_csv}")
+    print(f"Wrote no-compartment summary CSV: {output_no_compartment_summary_csv}")
     print(f"SS summary rows: {ss_summary_rows}")
     print(f"IMF summary rows: {imf_summary_rows}")
     print(f"No-compartment cleaned rows: {no_compartment_rows}")
