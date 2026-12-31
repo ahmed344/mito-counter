@@ -23,6 +23,8 @@ from scipy import stats
 from scipy.spatial import cKDTree
 from skimage.measure import regionprops
 
+from minimum_feret import compute_minimum_feret_diameter
+
 from .coverage import (
     _BOUNDARY_EPS,
     _DISTANCE_EPS,
@@ -171,6 +173,9 @@ def _read(field, processed, candidate):
     for label, p in props.items():
         if float(metrics[label]["Area"]) != p.area:
             raise ValueError(f"Area disagrees with instance {label} in {folder}")
+        # Cached field CSVs may contain the legacy minimum-area box width.
+        # Always derive this measure from the mask, including on cache reuse.
+        metrics[label]["Minimum_Feret_Diameter"] = compute_minimum_feret_diameter(p.image)
     return tissue > 0, labels, props, metrics
 
 

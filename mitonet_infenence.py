@@ -17,6 +17,8 @@ from scipy.spatial import QhullError, Voronoi
 
 import tifffile as tiff
 
+from minimum_feret import compute_minimum_feret_diameter
+
 # === User-editable config file ===
 INFERENCE_CONFIG = Path("/workspaces/mito-counter/mitonet_infenence.yaml")
 
@@ -196,28 +198,6 @@ def colorize_labels(labels: np.ndarray) -> np.ndarray:
     ).astype(np.uint8)
     rgb[mask] = rgb_vals
     return rgb
-
-
-def compute_minimum_feret_diameter(mask: np.ndarray) -> float:
-    """Compute the minimum Feret's diameter from a binary instance mask.
-
-    Args:
-        mask (np.ndarray): Binary mask of a single labeled object, shape (H, W).
-
-    Returns:
-        float: Minimum Feret's diameter in pixels.
-    """
-    mask_u8 = mask.astype(np.uint8)
-    contours, _ = cv2.findContours(mask_u8, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-    if not contours:
-        return 0.0
-
-    contour = max(contours, key=cv2.contourArea)
-    if contour.shape[0] < 3:
-        return 0.0
-
-    _, (width, height), _ = cv2.minAreaRect(contour)
-    return float(min(width, height))
 
 
 def count_connected_parts(mask: np.ndarray) -> int:
@@ -594,7 +574,7 @@ def write_metrics_csv(path: Path, metrics: list[dict]) -> None:
                     "Corrected_area": f"{row['corrected_area']:.2f}",
                     "Major_axis_length": f"{row['major_axis_length']:.2f}",
                     "Minor_axis_length": f"{row['minor_axis_length']:.2f}",
-                    "Minimum_Feret_Diameter": f"{row['minimum_feret_diameter']:.2f}",
+                    "Minimum_Feret_Diameter": row["minimum_feret_diameter"],
                     "Elongation": f"{row['aspect_ratio_elongation']:.3f}",
                     "Circularity": f"{row['circularity_form_factor']:.3f}",
                     "Solidity": f"{row['solidity_branching']:.3f}",

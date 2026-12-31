@@ -107,6 +107,7 @@ def check_warnings(tasks, source, n, reports_only=False, *, report_name="pilot_r
         if row and row["engine_fit_status"] == "warn":
             flagged.append((row, dict(job, seed=job["seed"] + 100000)))
     if not flagged:
+        save_json(ROOT / report_name, [])
         return
     if not reports_only:
         log("Checking flagged fits with independent seeds", len(flagged))

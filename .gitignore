@@ -18,6 +18,8 @@ thesis_draft/
 *.jpeg
 *.tiff
 *.tif
+*.pdf
+*.svg
 
 # Files
 *.pickle
@@ -25,6 +27,8 @@ thesis_draft/
 *.pth
 *.key
 *.bin
+*.tex
+*.docx
 .gitattributes
 config.json
 

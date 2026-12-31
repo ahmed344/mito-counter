@@ -32,14 +32,17 @@ def digest(path):
 
 
 class Plates:
-    def __init__(self):
-        self.catalog = pd.read_csv(ASSETS/'fields.csv',dtype={'field_id':str}).set_index('stem')
+    def __init__(self, *extra_sources):
+        self.catalog = pd.concat([
+            pd.read_csv(src/'fields.csv',dtype={'field_id':str}).assign(folder=src)
+            for src in (ASSETS, *extra_sources)
+        ], ignore_index=True).set_index('stem')
         assert self.catalog.index.is_unique
         self.records = []
 
     def tem(self, p, panel, stem, x, y, w, bar_nm, view='overlay', crop=None, dpi=510):
         field = self.catalog.loc[stem]
-        path = ASSETS/f'{stem}_{view}.png'
+        path = field.folder/f'{stem}_{view}.png'
         with Image.open(path) as src:
             assert src.size==(4096,4096)
             a,b,nx,ny = tuple(map(int,crop)) if crop is not None else (0,0,*src.size)
@@ -74,7 +77,7 @@ class Plates:
         df.to_csv(DEST/'Sources/Micrographs.csv',index=False)
 
 
-def workflow(p, plates):
+def workflow(p, plates, *, profiles=False, examples=None):
     # The archived PDF contains one native 1953 × 2632 raster and the vector K.
     # Directly extract only the left-hand workflow and its lower summary.
     with pdf.PdfDocument(OLD_FIG) as original:
@@ -87,23 +90,42 @@ def workflow(p, plates):
     with p.group('initial-workflow-C-D-E-F-K'):
         p.image(left,42.15,196.98,978*72/350,1565*72/350,'Initial workflow development and left branch of K')
         p.text(41.55,398.1,'K',8.05,True)
-    for letter,muscle,x,sy in [('A','EOM',54.2,280),('B','TA',250.55,595)]:
-        p.text(x,16.3,letter+'  '+muscle,8.85,True)
-        plates.tem(p,'1'+letter,f'WT_{muscle}_SS_1',x,22.4,184.15,1000,'gray',(0,sy,4096,3500),520)
-    p.text(54.2,190.6,'WT muscle at 4800×. Scale bars in A–B and G–J, 1 µm.',6.55,False,MUTED)
+    if examples is None:
+        for letter,muscle,x,sy in [('A','EOM',54.2,280),('B','TA',250.55,595)]:
+            p.text(x,16.3,letter+'  '+muscle,8.85,True)
+            plates.tem(p,'1'+letter,f'WT_{muscle}_SS_1',x,22.4,184.15,1000,'gray',(0,sy,4096,3500),520)
+        specimen='WT muscle'
+        panels=[('SS','WT_EOM_SS_2',None),('IMF','WT_EOM_IMF_2',None)]
+    else:
+        panels=[(comp,*examples[comp]) for comp in ('IMF','SS')]
+        labels=['Intermyofibrillar (IMF)','Subsarcolemmal (SS)']
+        for j,(comp,stem,crop) in enumerate(panels):
+            x=(54.2,250.55)[j]
+            assert plates.catalog.loc[stem,'compartment']==comp
+            p.text(x,16.3,'AB'[j]+'  '+labels[j],8.85,True,limit=184.15)
+            plates.tem(p,'1'+'AB'[j],stem,x,22.4,184.15,1000,'gray',crop,520)
+        specimen='WT EOM'
+    p.text(54.2,190.6,specimen+' at 4800×. Scale bars in A–B and G–J, 1 µm.',6.55,False,MUTED)
     with p.group('quantitative-workflow'):
         x=250.55
         p.path([(x,201.65),(434.7,201.65),(434.7,386.35),(x,386.35)],'#82b2ad',.6,closed=True)
         p.text(256.5,216.0,'Final quantitative workflow',7.95,True,TEAL,limit=174)
         p.text(256.5,226.9,'498 fields at 4800× across both muscles',6.2,False,MUTED)
-        p.text(256.5,234.5,'WT EOM examples from separate acquisitions',6.2,False,MUTED,limit=175)
-        for j,(comp,x0) in enumerate([('SS',259.95),('IMF',362.15)]):
+        note=('WT EOM examples from separate acquisitions' if examples is None
+              else 'Same fields and crops as in A and B')
+        p.text(256.5,234.5,note,6.2,False,MUTED,limit=175)
+        for j,(comp,stem,crop) in enumerate(panels):
             a,b='GH'[j],'IJ'[j]
-            p.text(x0-3.5,242.0,f'{a}  {comp} field',6.2,True)
-            p.text(x0-3.5,315.2,f'{b}  Segmentation',6.2,True)
-            stem=f'WT_EOM_{comp}_2'
-            plates.tem(p,'1'+a,stem,x0,246.45,60.1,1000,'gray')
-            plates.tem(p,'1'+b,stem,x0,320.05,60.1,1000)
+            if examples is None:
+                x0,width=(259.95,362.15)[j],60.1
+                label_x,source,mask=x0-3.5,comp+' field','Segmentation'
+            else:
+                x0,width=(255.9,359.4)[j],68.7
+                label_x,source,mask=x0,comp+' ('+'AB'[j]+')',comp+' segmentation'
+            p.text(label_x,242.0,f'{a}  {source}',6.2,True)
+            p.text(label_x,315.2,f'{b}  {mask}',6.2,True)
+            plates.tem(p,'1'+a,stem,x0,246.45,width,1000,'gray',crop)
+            plates.tem(p,'1'+b,stem,x0,320.05,width,1000,'overlay',crop)
         p.text(341.1,278.5,'MitoNet',6.1,True,TEAL,'middle')
         p.text(341.1,286.7,'4× + 2×',5.9,False,TEAL,'middle')
         down(p,341.1,292,326,2.1)
@@ -115,6 +137,13 @@ def workflow(p, plates):
             ('Measurements per field','Summarise shape, counts, spacing and clustering.'),
             ('Hierarchical Bayesian models','Compare muscles and genotypes using field'),
         ]
+        if profiles:
+            steps[-2:] = [
+                ('Profile and field measurements','Measure shape, counts, spacing and clustering.'),
+                ('Hierarchical Bayesian models','Compare profiles and field summaries across'),
+            ]
+        if profiles and examples is not None:
+            steps[-1]=('Hierarchical Bayesian models','Model profiles within images within rats.')
         for i,(title,detail) in enumerate(steps):
             y=400.7+i*25.55
             p.text(250.55,y,str(i+1),7.8,True,TEAL)
@@ -123,7 +152,11 @@ def workflow(p, plates):
             if i<4:
                 down(p,342.5,y+12.4,y+18.0,1.35)
             else:
-                p.text(261.6,y+18.4,'summaries from three rats per genotype.',6.17,False,MUTED)
+                end = ('muscles and genotypes in the sampled rats.' if profiles
+                       else 'summaries from three rats per genotype.')
+                if profiles and examples is not None:
+                    end='For density, model images within rats.'
+                p.text(261.6,y+18.4,end,6.17,False,MUTED,limit=174)
 
 
 def down(p,x,top,bottom,lw):
@@ -136,7 +169,7 @@ def image_label(p,x,y,letter,text,w):
     p.text(x+12,y,text,7.1,True,limit=w-12)
 
 
-def pooled(p,plates,charts):
+def pooled(p,plates,charts, *, key=footer):
     for i,letter in enumerate('ABCD'):
         muscle = ('EOM','TA')[i%2]
         x = 6+i*119
@@ -154,10 +187,10 @@ def pooled(p,plates,charts):
     p.text(W-6,105.6,'WT, pooled SS and IMF',6.55,True,INK,'end')
     for i,c in enumerate('EFGHI'):
         charts.draw(p,c,126.5 if i==4 else 6+(i%2)*241,116+128*(i//2),229,118)
-    footer(p)
+    key(p)
 
 
-def regional(p,plates,charts):
+def regional(p,plates,charts, *, key=footer):
     p.text(6,10,'A',8.8,True)
     for j,(comp,tag,stem) in enumerate([('SS','Subsarcolemmal','WT_EOM_SS_3'),
                                         ('IMF','Intermyofibrillar','WT_EOM_IMF_1')]):
@@ -169,7 +202,7 @@ def regional(p,plates,charts):
     p.text(W-7,135,'WT by compartment',6.55,True,INK,'end')
     for i,c in enumerate('BCDE'):
         charts.draw(p,c,6+(i%2)*241,147+(i//2)*177,229,168)
-    footer(p)
+    key(p)
 
 
 def comparison_key(p,y):
@@ -183,7 +216,7 @@ def comparison_key(p,y):
     p.line(6,y+5.1,W-6,y+5.1,'#b7c3ca',.37)
 
 
-def disease(p,plates,charts):
+def disease(p,plates,charts, *, key=footer):
     if p.n==4:
         names=['WT_EOM_SS_4','WT_EOM_IMF_4','DMD_EOM_SS_2','DMD_EOM_IMF_2',
                'WT_TA_SS_2','WT_TA_IMF_4','DMD_TA_SS_3','DMD_TA_IMF_2']
@@ -208,7 +241,7 @@ def disease(p,plates,charts):
         start,step,letters=149,175,'EFGH'
     for i,c in enumerate(letters):
         charts.draw(p,c,312 if i%2 else 6,start+(i//2)*step,164 if i%2 else 296,step-5)
-    footer(p)
+    key(p)
 
 
 def main():

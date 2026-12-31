@@ -27,23 +27,26 @@ RGB = np.array([
 ], dtype=np.uint8)
 
 
-def select():
-    """Rank unflagged, non-overlapping fields against their entire group.
-
-    Choose sets from the same rat within genotype. Rotate WT samples between
-    sets, using the next unused field for repeat appearances. DMD S1 has no
-    unflagged singleton TA SS field with complete values for these metrics.
-    """
+def ranked_fields():
+    """Rank unflagged, non-overlapping fields against their entire group."""
     folder = ROOT / "results/measurements"
     df = pd.read_csv(folder / "fields.csv").query('view == "primary"').merge(
         pd.read_csv(folder / "tissue_qc.csv"), on="field_id", validate="one_to_one")
     percentiles = df.groupby(GROUPS)[METRICS].rank(pct=True)
     df["distance"] = ((percentiles - .5).pow(2).mean(axis=1, skipna=False)) ** .5
-    candidates = df[
+    return df[
         ~df.component.duplicated(keep=False) & ~df.needs_review &
         (df["count"] >= 5) & df.distance.notna() &
         ((df.compartment == "IMF") | (df.excluded_fraction >= .01))
     ].sort_values(["distance", "field_id"])
+
+
+def select():
+    """Choose sets from the same rat within genotype. Rotate WT samples between
+    sets, using the next unused field for repeat appearances. DMD S1 has no
+    unflagged singleton TA SS field with complete values for these metrics.
+    """
+    candidates = ranked_fields()
     batches = ["WT_S1", "DMD_S3", "WT_S3", "DMD_S2", "WT_S1", "WT_S3", "WT_S2"]
     result = []
     for index, rat in enumerate(batches):
@@ -124,7 +127,7 @@ def save(path, array):
     assert np.array_equal(array, cv.imread(str(path), cv.IMREAD_UNCHANGED))
 
 
-def render(record, profiles, model, checks):
+def render(record, profiles, model, checks, *, dest=OUT):
     stem, row = record
     field = f"{row.field_id:04}"
     src = ROOT / "Processed/filtered" / field
@@ -150,8 +153,8 @@ def render(record, profiles, model, checks):
     assert len(eligible) == row.count and eligible._merge.eq("both").all()
     region = focus(eligible, mask, tissue, row.compartment == "SS", nm)
     canvas = paint(gray, mask, instances)
-    save(OUT / f"{stem}_gray.png", gray)
-    save(OUT / f"{stem}_overlay.png", canvas)
+    save(dest / f"{stem}_gray.png", gray)
+    save(dest / f"{stem}_overlay.png", canvas)
     x, y, w, h = (region[k] for k in ("crop_x", "crop_y", "crop_w", "crop_h"))
     sample = cv.resize(canvas[y:y+h, x:x+w], (374, 286), interpolation=cv.INTER_AREA)
     tile = cv.copyMakeBorder(sample, 0, 28, 0, 4, cv.BORDER_CONSTANT, value=(255, 255, 255))

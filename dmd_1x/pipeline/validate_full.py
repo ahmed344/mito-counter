@@ -316,6 +316,7 @@ def validate(results, candidate, *, folder=None, size=4096, n_fields=498, n_pair
                 compartment=comp,
                 common_x_px=row["common_x_px"],
                 common_y_px=row["common_y_px"],
+                feret_um=float(row["Minimum_Feret_Diameter"]) * (float(row["nm"]) / 1000),
                 profile_area_um2=float(row["Area"]) * (float(row["nm"]) / 1000) ** 2,
             )
             boundary = number(p["boundary_um"])

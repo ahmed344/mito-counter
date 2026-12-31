@@ -5,7 +5,7 @@ from html import escape
 from os.path import relpath
 from pathlib import Path
 
-from dmd_1x.pipeline.dataset import RESULTS
+from dmd_1x.pipeline import stats_fit
 from dmd_1x.visualizations.statistics import _quantity
 
 
@@ -211,7 +211,7 @@ def _files(tables, root, baseline, preview):
 
 
 def render(root, comparisons, plots, tables, summary, preview):
-    baseline = Path(relpath(RESULTS / "visualizations/statistics", root))
+    baseline = Path(relpath(stats_fit.PLOTS, root))
     result_html = "".join(_result(info, versions, plots, baseline) for info, versions in comparisons)
     n_jobs = len({info["job_id"] for info, _ in comparisons})
     n_paper = sum(bool(info["table"]) for info, _ in comparisons)

@@ -25,10 +25,10 @@ rl_config.useA85 = False
 class Page:
     """Lengths are points. Top origin, downward y and alphabetic text baselines."""
 
-    def __init__(self, number, dest, title):
+    def __init__(self, number, dest, title, *, basename=None):
         self.n = number
         self.h = (195 if number == 1 else 185) * MM
-        self.name = f'Figure_{number}_M1'
+        self.name = basename or f'Figure_{number}_M1'
         self.pdf = dest / 'Figures' / (self.name+'.pdf')
         self.svg = dest / 'Editable' / (self.name+'.svg')
         self.canvas = Canvas(str(self.pdf), pagesize=(W, self.h), invariant=1, pageCompression=1)

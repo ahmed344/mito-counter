@@ -11,7 +11,7 @@ from scipy.special import expit, betaincinv
 from scipy.stats import jf_skew_t
 
 from dmd_1x.pipeline.dataset import sha
-from . import sampling, model
+from . import inputs, sampling, model
 from .model import BETA, SKEW, LOGNORMAL, GROUP
 from .sampling import archive, save, effects, ROOT
 
@@ -168,7 +168,7 @@ def diagnostics(arrays,q):
 
 @lru_cache(maxsize=1)
 def baseline():
-    return pd.read_csv(ROOT.parent/'statistics/tables/extended_summary.csv',
+    return pd.read_csv(inputs.m1_table(),
                        float_precision='round_trip').set_index('id').to_dict('index')
 
 

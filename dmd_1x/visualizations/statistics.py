@@ -70,16 +70,19 @@ def _factor(metric):
 
 
 def _warning(row):
-    if row.get("symbol_changed"):
-        return "Review sampler · symbol varies by seed"
     issues = []
     if row.get("engine_fit_status") == "warn":
         issues.append("sampler")
     if row.get("ppc_fit_status") == "warn":
         issues.append("predictive check")
-    if issues:
-        return "Review " + " and ".join(issues)
-    return "Review fit" if row.get("fit_status") == "warn" else ""
+    if not issues and row.get("fit_status") == "warn":
+        issues.append("fit")
+    notices = ["Review " + " and ".join(issues)] if issues else []
+    if row.get("ppc_fraction_over_one"):
+        notices.append("Predicted area exceeds 100%")
+    if row.get("symbol_changed"):
+        notices.append("Symbol varies by seed")
+    return " · ".join(notices)
 
 
 def _effect(row, key):
@@ -148,7 +151,7 @@ def _annotate(ax, jobs, rows, hues):
             ax.text(midpoint, y, f"{label}   {effect}{suffix}", ha="center",
                     va="bottom", transform=transform, color=color, fontsize=10)
         if warning:
-            ax.text(midpoint, 1.206 if "delta_expected" in row else 1.155, warning,
+            ax.text(midpoint, 1.206 if "delta_expected" in row else 1.155, warning.replace(" · ", "\n"),
                     transform=transform, color="#ac4f0e",
                     ha="center", va="bottom", fontsize=9, weight="bold")
 

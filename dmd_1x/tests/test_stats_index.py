@@ -18,11 +18,12 @@ except ImportError:
 def _fixture(root):
     grid = jobs()
     group = [next(j for j in grid if j["metric"] == m) for m in ("Area_fraction", "Circularity", "Density")]
-    series, plots, rows = root / "plots" / "preview", {}, []
+    results = root / "statistics_scaled"
+    series, plots, rows = root / "visualizations" / results.name / "preview", {}, []
     for job in group[:2]:
         labels = GENOTYPES if job["axis"] == "genotype" else MUSCLES
         image_metric = job["level"] == "image_summary"
-        folder = root / "traces" / job["id"]
+        folder = results / "fits" / job["id"]
         folder.mkdir(parents=True)
         trace = folder / "trace.nc"
         trace.touch()
@@ -51,8 +52,8 @@ def _fixture(root):
         for i, path in enumerate(paths):
             Image.new("RGB", (800, 450), color=(235, 250 - i * 10, 240)).save(path)
         plots[job["id"]] = paths
-    table = root / "table space" / "Table_1.csv"
-    table.parent.mkdir()
+    table = results / "preview" / "table space" / "Table_1.csv"
+    table.parent.mkdir(parents=True)
     table.write_text("id,metric\n")
     return write_index(group, rows[::-1], [table], plots, series, preview=True)
 
@@ -66,7 +67,10 @@ class StatisticsIndexTest(unittest.TestCase):
         page = self.path.read_text()
         self.assertNotIn(str(self.root), page)
         self.assertIn("First batch", page)
-        self.assertIn("../../table%20space/Table_1.csv", page)
+        self.assertIn("../../../statistics_scaled/preview/table%20space/Table_1.csv", page)
+        self.assertIn('href="../../../statistics_scaled/fits/', page)
+        self.assertIn('href="../individual/', page)
+        self.assertIn('href="../grouped/', page)
         self.assertIn("− WT", page)
         self.assertIn("-0.3</b> <small>pp</small>", page)
         self.assertIn("[-0.5, 0.1]", page)

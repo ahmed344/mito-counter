@@ -12,10 +12,9 @@ import pandas as pd
 from PIL import Image
 
 from dmd_1x import paper_tables as paper
-from dmd_1x.pipeline.dataset import RESULTS
 from dmd_1x.pipeline.stats_data import COMPARTMENTS, GENOTYPES, MUSCLES
 
-from . import report_html
+from . import inputs, report_html
 
 
 JOINT = ("M2", "M3a", "M3b")
@@ -56,7 +55,7 @@ def _check_estimate(row):
 
 def _prepare(root, rows, preview):
     """Join all variants on the immutable baseline ID, including original M1 warnings."""
-    baseline = pd.read_csv(RESULTS / "statistics/tables/extended_summary.csv", float_precision="round_trip")
+    baseline = pd.read_csv(inputs.m1_table(), float_precision="round_trip")
     if len(baseline) != 408 or baseline.id.duplicated().any():
         raise ValueError("M1 requires 408 distinct direct comparisons")
     if rows.duplicated(["variant", "id"]).any() or set(rows.variant) != set(JOINT):

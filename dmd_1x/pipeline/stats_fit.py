@@ -16,8 +16,8 @@ from types import SimpleNamespace
 from .dataset import MEASUREMENTS, RESULTS, VIEW, save_json, sha
 from .stats_data import GENOTYPES, MUSCLES, STUDY, load_frame
 
-ROOT = RESULTS / "statistics"
-PLOTS = VIEW / "statistics"
+ROOT = RESULTS / "statistics_scaled"
+PLOTS = VIEW / "statistics_scaled"
 
 
 def fingerprint():
@@ -28,6 +28,7 @@ def fingerprint():
         STUDY / "hierarchical_bayes_metrics.py",
         STUDY.parent / "c3/hierarchical_bayes_metrics.py",
         STUDY / "pipeline/stats_data.py",
+        STUDY / "pipeline/rat_coordinates.py",
         Path(__file__),
     ]
     return dict(
@@ -107,6 +108,7 @@ def fit(job, source):
     import arviz as az
     import numpy as np
     from dmd_1x import hierarchical_bayes_metrics as hb
+    from .rat_coordinates import scaled_model
 
     base = folder(job, source)
     base.mkdir(parents=True, exist_ok=True)
@@ -116,7 +118,7 @@ def fit(job, source):
         raise OSError("Insufficient SSD space for parallel traces")
     started = time.monotonic()
     data = prepare(job)
-    model = hb.c3_metrics.build_model(data)
+    model = scaled_model(hb.c3_metrics.build_model(data), data)
     idata, seconds = hb.c3_metrics.sample_model(
         model, draws=job["draws"], tune=job["tune"], chains=job["chains"],
         cores=job["chains"], target_accept=job["target_accept"], random_seed=job["seed"],

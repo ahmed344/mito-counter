@@ -3,14 +3,44 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 import pandas as pd
 from PIL import Image, PngImagePlugin
 
-from dmd_1x.joint import reports
+from dmd_1x.joint import inputs, posterior, report_html, reports, sampling
+from dmd_1x.pipeline import stats_fit
+from dmd_1x.pipeline.dataset import RESULTS, VIEW
 
 
 class JointReports(unittest.TestCase):
+    def test_scaled_runs_are_isolated_and_linked(self):
+        self.assertEqual(stats_fit.ROOT, RESULTS / "statistics_scaled")
+        self.assertEqual(stats_fit.PLOTS, VIEW / "statistics_scaled")
+        self.assertEqual(sampling.ROOT, RESULTS / "joint_statistics_scaled")
+        for job in sampling.grid():
+            path = sampling.path_for(job, {})
+            self.assertTrue(path.is_relative_to(sampling.ROOT / "fits" / job["variant"]))
+        for preview in (False, True):
+            root = sampling.ROOT / "preview" if preview else sampling.ROOT
+            links = reports._Links()
+            links.feed(report_html.render(root, [], {}, {}, [], preview))
+            targets = {(root / path).resolve() for path in links.files}
+            self.assertIn((stats_fit.PLOTS / "index.html").resolve(), targets)
+            self.assertNotIn((VIEW / "statistics/index.html").resolve(), targets)
+
+    def test_posterior_and_report_read_the_verified_m1_table(self):
+        posterior.baseline.cache_clear()
+        self.addCleanup(posterior.baseline.cache_clear)
+        with TemporaryDirectory() as tmp, patch.object(stats_fit, "ROOT", Path(tmp) / "m1"):
+            table = stats_fit.ROOT / "tables/extended_summary.csv"
+            self.assertEqual(inputs.m1_table(), table)
+            table.parent.mkdir(parents=True)
+            table.write_text("id,delta\nselected,0.125\n")
+            self.assertEqual(posterior.baseline()["selected"]["delta"], 0.125)
+            with self.assertRaisesRegex(ValueError, "408 distinct"):
+                reports._prepare(Path(tmp), pd.DataFrame(), preview=False)
+
     def test_paper_scope(self):
         labels = list(reports._panels())
         self.assertEqual(len(dict(labels)), 84)

@@ -67,12 +67,18 @@ The job seeds start at 20261224 in sorted measurement order. Add 1,000 for M3a a
 
 ## Reproducing the run
 
-Run as vscode at `/workspaces/mito-counter` inside the project Dev Container with the study mounted under `data/DMD_1X`. Keep the prior M1 results in `results/statistics`. The joint code uses an isolated environment with access to the project packages. It adds the pinned CPU sampler without modifying the project environment.
+Run as vscode at `/workspaces/mito-counter` inside the project Dev Container with the study mounted under `data/DMD_1X`. First finish the 408 reparameterized M1 fits, tables and annotated plots in `results/statistics_scaled` and `results/visualizations/statistics_scaled`. The joint workflow verifies those fits and compares them with 306 new M2, M3a and M3b fits in `results/joint_statistics_scaled`. It leaves the earlier `results/statistics`, `results/visualizations/statistics` and `results/joint_statistics` directories intact.
+
+The joint models retain their previous likelihoods, priors, seeds and sampling settings. Their calibration uses the same measured observations. M1 supplies the direct comparisons and their diagnostic flags. A change to the verified M1 baseline stops a restart so that the comparisons cannot mix versions.
+
+Reuse the isolated environment with the pinned CPU sampler. Create it inside the container on first use.
 
 ```bash
-python -m venv --system-site-packages /tmp/mito-joint-env
+if [ ! -x /tmp/mito-joint-env/bin/python ]; then
+    python -m venv --system-site-packages /tmp/mito-joint-env
+    /tmp/mito-joint-env/bin/python -m pip install --only-binary=:all: nutpie==0.16.8
+fi
 source /tmp/mito-joint-env/bin/activate
-python -m pip install --only-binary=:all: nutpie==0.16.8
 export NUMBA_CACHE_DIR=/tmp/mito-joint-numba
 python -B -m unittest discover -s dmd_1x/tests -t . -p 'test_joint*.py'
 python -Bu -m dmd_1x.joint
@@ -80,6 +86,6 @@ python -Bu -m dmd_1x.joint
 
 Use `--preview` to stop after the 18 pilot fits and their checks. A full run includes these fits and proceeds automatically after the pilot. Restarting verifies the saved job, code, environment and input fingerprints and checks the raw trace hashes before reusing completed fits. Use `--reports-only` to rebuild from fitted traces or `--index-only` to reuse completed figures. Keep the working tree and the existing M1 software intact during a run.
 
-The local report is `data/DMD_1X/results/joint_statistics/index.html`. Use `inputs.json` for cohort and M1 provenance, `run.json` for the job grid and sampling source, `validation.json` for output coverage, and `figures.json` for the mapping from plots to posterior rows. The comparison files align variants by the original comparison IDs. Refer to the paths recorded in the current tables, since earlier pilot checkpoints can also remain on disk.
+The local report is `data/DMD_1X/results/joint_statistics_scaled/index.html`. Use `inputs.json` for cohort and M1 provenance, `run.json` for the job grid and sampling source, `validation.json` for output coverage, and `figures.json` for the mapping from plots to posterior rows. The comparison files align variants by the original comparison IDs. Refer to the paths recorded in the current tables, since earlier pilot checkpoints can also remain on disk.
 
 Each joint CSV row identifies a trace relative to the report directory. The NumPy archives contain arrays with axes chain, draw and cell or contrast. Cells are WT EOM, WT TA, DMD EOM, DMD TA. The five contrast columns are DMD − WT in EOM, DMD − WT in TA, TA − EOM in WT, TA − EOM in DMD and the interaction. The tables include zero-based indices. The sibling `nuts.npz` contains raw coordinates and sampler statistics. The sibling `diagnostics.json` gives the posterior summaries, sampler diagnostics, prior simulations and cell-specific predictive checks.

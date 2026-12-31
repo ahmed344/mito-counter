@@ -33,8 +33,10 @@ are relative to that directory. For profile counts, select `view == "primary"` f
 |---|---|
 | `Processed/fields/<id>/` | Final mask, metrics, lineage, component decisions and fibre mask for each four-digit field ID |
 | `results/measurements/` | Final profile, field, animal, paired, contrast and spatial tables, diagnostics and validation |
-| `results/statistics/` | Bayesian inputs, run manifest, per-fit traces, diagnostics, tables and verification records |
-| `results/visualizations/statistics/` | Open `index.html` for the comparisons, superplots, posterior checks and links to the field overlays |
+| `results/statistics_scaled/` | M1 inputs, run manifest, per-fit traces, diagnostics, tables and verification records |
+| `results/visualizations/statistics_scaled/` | Open `index.html` for the comparisons, superplots, posterior checks and links to the field overlays |
+| `results/joint_statistics_scaled/` | Paired M2 analysis, M3a and M3b sensitivity fits, tables, interactions and plots |
+| `results/comparison_scaled/` | Comparison with the earlier M1 run and across all four models |
 | `results/visualizations/` | Open `cohort/index.html` for the main report or `components/index.html` for split decisions |
 | `results/inputs/` | Corrected inventory, registrations, protocol, review key and frozen exclusions |
 | `Processed/filtered/<id>/` and `results/intermediate/filtered/` | Native and corrected TIFFs, filtered source scales, parent masks and their tables |
@@ -52,11 +54,22 @@ Run `python -Bu -m dmd_1x stats` inside the Dev Container after validating the
 measurements. This CPU stage reads the registered, cleaned data. It leaves the
 measurements, sensitivity analysis and archived study unchanged.
 
+The earlier results remain in `statistics/`, `visualizations/statistics/` and
+`joint_statistics/`. The current run writes to separate directories. M1 uses
+the original observations, priors, likelihoods, seeds and sampling settings.
+For 384 fits, [the change of variables](pipeline/rat_coordinates.py) maps a
+standardised rat deviation to the log of a Gamma rat mean or the logit of a
+Beta rat mean. The full density includes the change of scale in the Jacobian.
+Image means help choose a fixed reference for the Beta coordinates and for
+Gamma coordinates in the profile models. All eligible observations and the
+latent image layer remain in those models. The 24 signed skew-t models
+already use rat offsets. Their sampling coordinates stay unchanged.
+
 The first 20 comparisons use full sampling settings. The command checks trace
 integrity, group counts, response-scale estimates, warnings, tables and figure
 files before moving on. For sampler warnings in the initial batch, it checks
 the reported effects with an independent seed and retains the original result.
-The checks and matched seeds are in `statistics/pilot_replication.json`. Warnings
+The checks and matched seeds are in `statistics_scaled/pilot_replication.json`. Warnings
 stay visible even when the estimates agree. Use `--preview` to stop after the
 initial comparisons or `--reports-only` to rebuild from verified fits without
 sampling. Both flags can be combined.
@@ -67,7 +80,7 @@ them, run `python -Bu -m dmd_1x stats --check-flagged`. This selects R̂ above
 cutoff prioritizes replication only. **Any** divergence still earns a warning.
 The checks use the same observations, priors, likelihood and sampling settings
 with seed + 100000. They never replace the original draws. See
-`statistics/field_replication.json` and `statistics/profile_replication.json`.
+`statistics_scaled/field_replication.json` and `statistics_scaled/profile_replication.json`.
 All three replication files retain raw model units.
 
 On a 32-thread workstation the command uses seven workers with four chains
@@ -76,13 +89,13 @@ other tasks and limits nested numerical libraries to one thread. Keep the SSD
 mounted throughout. Sampling and compression can take several hours. Rerun
 the same command after an interruption. Only complete traces with matching
 measurements, model code, environment, settings, seed and checksum are reused.
-The run lock prevents concurrent writers. Follow `statistics/progress.json`
+The run lock prevents concurrent writers. Follow `statistics_scaled/progress.json`
 after the preview. The initial subset has its own `preview/` directories.
 
 ### Reading the results
 
-Open `results/visualizations/statistics/index.html` locally. Under
-`results/statistics/tables/`, the numbered files follow the original 84 panels.
+Open `results/visualizations/statistics_scaled/index.html` locally. Under
+`results/statistics_scaled/tables/`, the numbered files follow the original 84 panels.
 `extended_summary.csv` covers all 408 comparisons, with one row per fit.
 The eight detailed Bayesian files keep model units. The four Mann–Whitney
 summaries use observed image values and ignore animal clustering. The latter
@@ -112,8 +125,14 @@ are exploratory and do not determine the annotations.
   in medians excludes zero. Otherwise † marks at least 90% probability of
   direction and `ns` covers the remaining estimates. Inspect sampler and
   predictive warnings before interpreting any symbol. There is no adjustment
-  for multiple comparisons. `statistics/validation.json` includes chain
+  for multiple comparisons. `statistics_scaled/validation.json` includes chain
   diagnostics for the mean and median differences.
+
+Run `python -B -m dmd_1x.pipeline.verify_scaled` to check the saved traces
+again. It reconstructs the sampling coordinates, checks the response-scale
+means and a subset of the conditional medians, and writes extra rat-level
+mixing, energy and tree-depth diagnostics to `statistics_scaled/rat_diagnostics.csv`.
+These checks are separate from the original study warning criteria.
 
 ## Paired Bayesian analysis
 
@@ -123,11 +142,18 @@ sampler environment in the Dev Container. Run `python -Bu -m dmd_1x.joint`
 there after the current 408 separate fits are complete. The driver validates
 the saved observations and M1 traces before it uses them.
 
-Open `data/DMD_1X/results/joint_statistics/index.html` for the six primary
+Open `data/DMD_1X/results/joint_statistics_scaled/index.html` for the six primary
 tables, comparisons with M1 and the two sensitivity fits, interactions,
 and annotated plots. The manuscript's conditional median summaries describe
 the sampled rats. Check the additional typical-rat estimates before drawing
 conclusions about other rats.
+
+After both runs finish, compare the M1 exports before and after the sampler
+change and the direct and interaction estimates across models.
+
+```bash
+python -B -m dmd_1x.pipeline.compare_rerun --output data/DMD_1X/results/comparison_scaled
+```
 
 ## Reproduce the DMD rat TEM study
 

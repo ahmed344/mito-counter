@@ -209,10 +209,15 @@ def _verify_fit(job, source, row, summary, groups):
             raise ValueError(f"M1 {field} mismatch for {ident}")
 
 
+def m1_table() -> Path:
+    """Use the same M1 summary for verification, reconstruction and reporting."""
+    return stats_fit.ROOT / "tables/extended_summary.csv"
+
+
 def verify() -> dict:
     """Verify all 408 M1 fits and inputs without modifying the M1 analysis."""
     path = stats_fit.ROOT / "manifest.json"
-    table = stats_fit.ROOT / "tables/extended_summary.csv"
+    table = m1_table()
     manifest = json.loads(path.read_text())
     source = stats_fit.fingerprint()
     baseline = stats_data.jobs()

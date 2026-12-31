@@ -65,6 +65,24 @@ class StatisticsPlots(unittest.TestCase):
         self.assertEqual(charts._effect(rows[0], "delta_image_variance")[0].split()[0], "120")
         self.assertEqual(charts._axis_label("Density"), "Profile count (profiles/image)")
 
+    def test_individual_and_grouped_annotations_keep_all_review_reasons(self):
+        jobs, rows, _ = _example()
+        rows[0].update(ppc_fit_status="warn", ppc_fraction_over_one=2, symbol_changed=True)
+        rows[1].update(ppc_fraction_over_one=1)
+        for size in (1, len(jobs)):
+            with self.subTest(comparisons=size):
+                fig, ax = plt.subplots()
+                try:
+                    charts._annotate(ax, jobs[:size], rows[:size], ["WT", "DMD"])
+                    labels = [text.get_text() for text in ax.texts]
+                    self.assertEqual(labels.count("Median   1.2  [-0.3, 2.5]  92.4%  †"), size)
+                    self.assertEqual(labels.count("Mean   1.2  [-0.3, 2.5]  92.4%"), size)
+                    self.assertIn("Review sampler and predictive check\nPredicted area exceeds 100%\n"
+                                  "Symbol varies by seed", labels)
+                    self.assertEqual(labels.count("Predicted area exceeds 100%"), int(size > 1))
+                finally:
+                    plt.close(fig)
+
     def test_pooled_muscle_groups(self):
         jobs, rows, frame = _example()
         frame["Compartment"] = "All compartments"

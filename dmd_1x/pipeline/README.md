@@ -2,6 +2,22 @@
 
 This workflow uses the corrected SS and IMF folders for this acquisition. The 498 fields come from three WT and three DMD rats. Matching TA and EOM numbers within genotype identify a pair. This mapping applies only to the December repeat.
 
+## Profile width
+
+Use the minimum Feret diameter in [minimum_feret.py](../../minimum_feret.py).
+Project the convex hull of each profile’s boundary pixel centres onto the
+normal of each hull edge. Take the smallest projection range and apply the
+field pixel size without rounding the pixel measurement. The cohort reader
+recomputes this value even when an older field CSV is present.
+
+The original 4-2 run used the short side of a minimum-area rectangle.
+Its raw tables and input fingerprints are retained for comparison. The corrected
+tables and paper-specific model outputs are versioned separately in
+`data/DMD_1X/results/exact_feret/`. Use the corrected set for the TEM paper.
+Keep the original segmentation protocol intact. Its checksum describes the code
+at acquisition, so a fresh end-to-end run with changed code needs a separate
+run directory. Saved label images suffice for remeasurement.
+
 ## Inputs and execution
 
 Start with the [main commands and directory map](../README.md). Run from

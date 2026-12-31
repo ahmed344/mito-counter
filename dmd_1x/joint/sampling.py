@@ -19,7 +19,7 @@ from dmd_1x.pipeline.dataset import RESULTS, sha
 from dmd_1x.pipeline.stats_run import log
 from . import inputs, model
 
-ROOT = RESULTS / 'joint_statistics'
+ROOT = RESULTS / 'joint_statistics_scaled'
 PILOT = {('SS','Profile_density'),('IMF','Area_fraction'),('pooled','Corrected_area'),
          ('IMF','Solidity_mean'),('SS','Circularity'),('pooled','Pair_Correlation_integral')}
 
