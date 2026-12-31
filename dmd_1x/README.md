@@ -1,7 +1,191 @@
 # DMD 1× analysis
 
-The current analysis uses the corrected 498-field acquisition. From the repository root
-in the mito-counter Dev Container, run the following command as `vscode`.
+## Reproduce the DMD rat TEM study
+
+*Ultrastructural characterisation of extraocular myofibre mitochondria reveals
+distinct morphological and spatial remodelling in dystrophin-deficient rats*
+— Giry, Abdelrahman et al.
+
+The study covers **498 transmission electron micrographs** acquired at 4800×
+and **11,033 eligible mitochondrial profiles**. Three wild-type (WT) and three
+dystrophin-deficient (DMD) rats each contributed extraocular muscle (EOM) and
+tibialis anterior (TA). The series includes 253 subsarcolemmal (SS) and
+245 intermyofibrillar (IMF) fields.
+
+### Choose a starting point
+
+| Goal | What you need |
+|---|---|
+| [Check a panel or contrast](#read-the-figures-and-tables) | The two CSVs accompanying the article |
+| [Replay the width analysis](#replay-the-width-analysis) | The separate `exact_feret/` package with the model inputs and saved draws. The replay runs on CPU without images |
+| [Remeasure the profiles](#remeasure-the-profiles) | The package, original measurement tables, reviewed masks and study inputs |
+| [Run the general pipeline](#general-dmd-workflow) | A working study directory with the acquisition, review files and model weights |
+
+**Data and code availability.** This repository contains the measurement code,
+tests and general analysis workflows. The study inputs, the `exact_feret/`
+package and the final artwork are distributed separately. Contact the
+corresponding authors for access to the materials you need. The repository
+alone cannot refit all seven article models or rebuild the final figure pages.
+
+### Read the figures and tables
+
+Figure 1 shows segmentation and measurement. The quantitative series used
+dedicated SS and IMF fields. MitoNet predictions at 4× and 2× downsampling
+were combined at native resolution. Where fields share tissue, each profile
+is counted once, in the covering field whose centre is closest. Each region
+contributes once to the area. See the [measurement definitions](pipeline/README.md#measurement-definitions).
+
+In each panel pair below, SS comes first and IMF second. The column names
+refer to the corrected measurement tables in `exact_feret/measurements/`.
+
+| Panels | Outcome | Source |
+|---|---|---|
+| 2I–J | Profile width (µm) | `feret_um`, the [minimum Feret diameter](../minimum_feret.py) |
+| 3A–B | Normalised elongation | `1 - minor_um / major_um`. The stored `elongation` column is an axis ratio |
+| 3C–D | Solidity | `solidity` |
+| 3E–F | Circularity | `circularity` |
+| 4A–B | Profile density (profiles/µm²) | Field `count` divided by `area_um2`, including the field with zero profiles |
+| 4C–D | Nearest-neighbour distance (µm) | `nnd_um` for 8,180 profiles passing the boundary criterion |
+| 4E–F | Voronoi cell area (µm²) | `voronoi_um2` |
+
+Filter both `measurements_cleaned.csv` and `fields.csv` to `view == "primary"`.
+Use `field_id` and `Id` together to identify a profile. The other views reuse
+detections. Adding their rows would inflate the counts.
+
+**Fitted values.** `Violin_estimates.csv` gives the 56 black dots and their
+95% highest-density intervals (HDIs), four groups in each of 14 panels.
+For example, filter `Panel` to `2I` to find the four SS width estimates.
+
+**Differences.** `Supplementary_values.csv` gives the 133 contrasts plotted
+in `Supplementary_forest_plots.pdf`, 19 per outcome. Use the `figure`,
+`metric`, `contrast` and `stratum` columns to locate a result.
+
+| Figure | Direction | Rows |
+|---|---|---:|
+| S1 | DMD − WT within muscle and compartment | 28 |
+| S2 | TA − EOM within genotype and compartment | 28 |
+| S3 | IMF − SS within genotype and muscle | 28 |
+| S4 | Genotype × compartment in each muscle, then the difference between muscles | 21 |
+| S5 | Genotype × muscle within compartment and muscle × compartment within genotype | 28 |
+
+The 56 main brackets come from **S1 and S2**. From left to right, the two
+lower brackets show DMD − WT in EOM and TA. The middle and top brackets
+show TA − EOM in DMD and WT, respectively. To explore the mapping offline,
+open `figures/superviolin-guide.html` in the study package.
+
+For example, the lower left bracket in panel 2I corresponds to S1,
+`Minimum_Feret_Diameter`, `genotype`, `EOM · SS`. The fitted difference is
+**−0.060 µm** (95% HDI −0.084 to −0.035 µm). Read the contrast directly
+from the table. Subtracting two plotted medians can give a different answer.
+A star means the pointwise 95% HDI excludes zero. Otherwise † marks a
+probability of direction of at least 90%, and `ns` marks a lower probability.
+
+### How the article estimates were calculated
+
+The rat is the biological replicate. Each outcome has a hierarchical Bayesian
+model pairing both muscles and both compartments within rat. It includes
+genotype, muscle, compartment and their interactions. The models account for
+groups of fields sharing tissue and, for profile outcomes, variation among fields.
+
+Width and nearest-neighbour distance use two-component gamma mixtures.
+Normalised elongation, solidity and circularity use two-component logit-normal
+mixtures, accounting for rounding in the latter two. Voronoi cell area uses a
+lognormal distribution. Density uses negative binomial counts with log
+examined area as an offset.
+
+At each draw, the rat summary for a profile outcome is the lower weighted
+median of fitted field medians, weighted by eligible profile counts. For
+density it is the sum of expected counts divided by the total area examined.
+Each rat contributes one third of its genotype summary. Differences are
+computed within draws and describe the sampled rats. The intervals are
+pointwise, without adjustment for multiple comparisons.
+
+### Set up the study package
+
+For either replay or remeasurement, mount the study at `data/DMD_1X/` and
+extract the package so that `data/DMD_1X/results/exact_feret/model/replay.py`
+exists. Adjust the host mount paths in the [Dev Container configuration](../.devcontainer/devcontainer.json)
+before starting it. The default configuration requests a GPU for segmentation.
+Run the commands below from `/workspaces/mito-counter` as `vscode`.
+
+Verify the package first. If any checksum fails, stop and check the extraction.
+
+```bash
+bundle="$PWD/data/DMD_1X/results/exact_feret"
+(cd "$bundle" && sha256sum --check --quiet SHA256SUMS)
+```
+
+### Replay the width analysis
+
+After [setup](#set-up-the-study-package), use Python 3.11 with the dependencies
+in `model/requirements.txt`. These commands create a temporary environment
+and a new output directory. Run the comparisons in the same shell.
+
+```bash
+bundle="$PWD/data/DMD_1X/results/exact_feret"
+work=$(mktemp -d)
+echo "Replay directory $work"
+python -m venv --system-site-packages "$work/env"
+"$work/env/bin/python" -m pip install -r "$bundle/model/requirements.txt"
+"$work/env/bin/python" -Bu "$bundle/model/replay.py" "$work/width"
+```
+
+The replay uses the selected four chains to regenerate **19 width contrasts**
+and **eight group estimates**. It checks the regenerated summaries against
+the supplied results and carries forward the other six outcomes. Compare the
+two combined files against the article copies in `paper/`.
+
+```bash
+cmp "$work/width/Supplementary_values.csv" "$bundle/paper/Supplementary_values.csv"
+cmp "$work/width/Violin_estimates.csv" "$bundle/paper/Violin_estimates.csv"
+```
+
+A successful `cmp` prints nothing. For an optional new width fit, append
+`--refit` to the replay command and use a new destination such as
+`"$work/refit"`. A new Monte Carlo fit can differ numerically. Review
+`paper/diagnostics.csv` and `paper/predictive.csv` for the supplied fits.
+The package's `model/README.md` records the width sampler settings.
+
+### Remeasure the profiles
+
+After [setup](#set-up-the-study-package), check that the study directory
+contains the original `results/measurements/` and `results/inputs/` from the
+same run. Each `Processed/fields/<id>/` must contain `input.json`,
+`labels_4-2.tif` and `metrics_4-2.csv`. The scripts verify the original widths
+and write a new copy using the [minimum Feret algorithm](pipeline/README.md#profile-width)
+on the convex hull of boundary pixel centres.
+
+```bash
+bundle="$PWD/data/DMD_1X/results/exact_feret"
+stage=$(mktemp -d)
+echo "Measurement directory $stage"
+cp "$bundle/code/measure.py" "$bundle/code/exact_feret.py" "$bundle/code/tables.py" "$stage/"
+python -Bu "$stage/measure.py"
+python -Bu "$stage/tables.py"
+cmp "$stage/profiles.csv" "$bundle/comparison/profiles.csv"
+cmp "$stage/measurements/measurements_cleaned.csv" "$bundle/measurements/measurements_cleaned.csv"
+cmp "$stage/measurements/fields.csv" "$bundle/measurements/fields.csv"
+```
+
+The scripts remeasure all 16,308 saved instances and retain 11,033 eligible
+profiles from 497 fields. All 498 fields contribute to density. The exploratory
+`measurements/paired.csv` and `contrasts.csv` use EOM − TA. Use the article
+tables in `paper/` for the Bayesian contrasts with TA − EOM.
+
+## General DMD workflow
+
+The commands below produce the standard pipeline outputs and comparison
+models. For the article's fully paired seven-outcome analysis, use the
+[article guide](#reproduce-the-dmd-rat-tem-study) above. The separate
+[`reproduce` launcher](reproduce) supports an earlier image-summary workflow.
+
+Use a separate writable study copy when regenerating outputs. In particular,
+`run` checks the original inference code against the recorded protocol even
+when reusing masks. A mismatch stops the run. Keep the frozen protocol intact
+and use the [remeasurement steps](#remeasure-the-profiles) for saved study masks.
+
+With matching [inputs](pipeline/README.md#inputs-and-execution) and CUDA,
+run this command from the repository root in the Dev Container.
 
 ```bash
 python -B -m dmd_1x run
@@ -14,25 +198,25 @@ See the [pipeline guide](pipeline/README.md) for inputs and measurement definiti
 
 | Task | Command in the Dev Container |
 |---|---|
-| Verify existing final tables without rewriting them | `python -B -m dmd_1x validate` |
+| Verify the standard tables in `results/measurements/` without rewriting them | `python -B -m dmd_1x validate` |
 | Recompute from the filtered parent masks and tables | `python -B -m dmd_1x clean` |
 | Rebuild linked reports from saved masks and tables | `python -B -m dmd_1x report` |
-| Fit the corrected cohort, rebuild Tables 1–6 and draw annotated superplots | `python -Bu -m dmd_1x stats` |
+| Fit the M1 comparison models and draw annotated superplots | `python -Bu -m dmd_1x stats` |
 | Run the automated tests | `python -B -m unittest discover -s dmd_1x/tests -t .` |
 
 Use `--no-reports` with `run` or `clean` to skip rendering. The earlier command
 `python -B -m dmd_1x.repeat regular` still calls `clean`.
 
-## Where to find the results
+## Where to find the standard pipeline results
 
-The Dev Container mounts the SSD study directory at `data/DMD_1X/`. All paths below
+The Dev Container mounts the study directory at `data/DMD_1X/`. All paths below
 are relative to that directory. For profile counts, select `view == "primary"` from
 `measurements_cleaned.csv`. The other views reuse some of the same detections.
 
 | Directory | Contents |
 |---|---|
 | `Processed/fields/<id>/` | Final mask, metrics, lineage, component decisions and fibre mask for each four-digit field ID |
-| `results/measurements/` | Final profile, field, animal, paired, contrast and spatial tables, diagnostics and validation |
+| `results/measurements/` | Standard pipeline profile, field, animal, paired, contrast and spatial tables, diagnostics and validation |
 | `results/statistics_scaled/` | M1 inputs, run manifest, per-fit traces, diagnostics, tables and verification records |
 | `results/visualizations/statistics_scaled/` | Open `index.html` for the comparisons, superplots, posterior checks and links to the field overlays |
 | `results/joint_statistics_scaled/` | Paired M2 analysis, M3a and M3b sensitivity fits, tables, interactions and plots |
@@ -48,7 +232,7 @@ to the reviewed acquisition. Newly eligible components still need false-positive
 The [visualizations guide](visualizations/README.md) lists the read-only local viewers.
 The [tests guide](tests/README.md) covers the optional comparisons.
 
-## Fit the corrected 498-field cohort
+## M1 comparison models
 
 Run `python -Bu -m dmd_1x stats` inside the Dev Container after validating the
 measurements. This CPU stage reads the registered, cleaned data. It leaves the
@@ -134,17 +318,20 @@ means and a subset of the conditional medians, and writes extra rat-level
 mixing, energy and tree-depth diagnostics to `statistics_scaled/rat_diagnostics.csv`.
 These checks are separate from the original study warning criteria.
 
-## Paired Bayesian analysis
+## Paired muscle comparisons
 
-The [paired analysis and reproduction guide](joint/METHODS.md) covers the
-joint genotype × muscle model, both sensitivity fits, and the isolated CPU
-sampler environment in the Dev Container. Run `python -Bu -m dmd_1x.joint`
-there after the current 408 separate fits are complete. The driver validates
-the saved observations and M1 traces before it uses them.
+The [M2 and M3 guide](joint/METHODS.md) covers the joint genotype × muscle
+model, both sensitivity fits and the isolated CPU sampler environment in the
+Dev Container. M2 pairs muscles within each compartment. The article model
+pairs both muscles and both compartments.
+
+After all 408 M1 fits are complete, run `python -Bu -m dmd_1x.joint` in the
+sampler environment. The driver validates the saved observations and M1
+traces before it uses them.
 
 Open `data/DMD_1X/results/joint_statistics_scaled/index.html` for the six primary
 tables, comparisons with M1 and the two sensitivity fits, interactions,
-and annotated plots. The manuscript's conditional median summaries describe
+and annotated plots. These conditional median summaries describe
 the sampled rats. Check the additional typical-rat estimates before drawing
 conclusions about other rats.
 
@@ -155,88 +342,12 @@ change and the direct and interaction estimates across models.
 python -B -m dmd_1x.pipeline.compare_rerun --output data/DMD_1X/results/comparison_scaled
 ```
 
-## Reproduce the DMD rat TEM study
-
-The separate manuscript workflow below uses the original study settings and 488 fields.
-
-*Ultrastructure characterisation of extraocular myofiber mitochondria reveals distinct morphological and spatial remodeling in dystrophin-deficient condition* — Estelle Giry, Ahmed Abdelrahman and colleagues.
-
-The sample workflow starts with one raw micrograph. The cohort workflow starts with measurements from all 488 fields at 4800× (242 SS and 246 IMF, from six rats). It rebuilds Tables 1–6 and the source plots for Figures 2–5 and Additional files 1–4.
-
-## 1. Build the environment once
-
-Download the whole repository and run this command from its top-level directory in a Linux terminal with Bash and Docker installed.
-
-```bash
-./dmd_1x/reproduce build
-```
-
-This builds the `tem` target in the [Dockerfile](../.devcontainer/Dockerfile) with the [study package versions](../.devcontainer/tem-constraints.txt). The sample also needs an NVIDIA GPU accessible to Docker and a driver compatible with CUDA 13.0. The cohort plots and Bayesian refits run on CPU.
-
-The raw sample, cohort CSVs and final figure PDFs are separate from the code repository. The examples use `release/` for the data and `work/` for generated outputs. Substitute your own paths if you keep them elsewhere. The launcher mounts the inputs read-only.
-
-## 2. Process one raw micrograph
-
-Keep the sample's original two parent folders. In this example, `EOM_WT` identifies the muscle and genotype, and `IMF_1` identifies the compartment and animal. Use a separate output folder for each sample.
-
-```bash
-./dmd_1x/reproduce sample "release/RAW/EOM_WT/IMF_1/EOM WT - IMF-4800X-0001.dm3" work/sample
-```
-
-The command converts DM3 to TIFF, corrects illumination with a full-resolution Gaussian flat field (σ = 400 pixels), stretches the 1st to 99.8th percentiles to 8-bit, and segments with MitoNet at fourfold downsampling. It uses the [study inference settings](mitonet_study.yaml) and checks the pretrained weights against their SHA-256. If `models/MitoNet_v1.pth` is missing, it downloads the weights to the sample output folder. [MitoNet v1 on Zenodo](https://zenodo.org/records/6861565)
-
-- **Inspect the steps.** Under `work/sample/Processed/EOM_WT/IMF_1/`, look for the converted TIFF, metadata JSON, corrected TIFF, segmentation TIFF and per-profile metrics CSV. The PNG under `work/sample/results/overlay_qc/` overlays the segmentation on the original converted image.
-- **Check the result.** For this micrograph, the pixel size is 2.1811 nm. Expect 19 detected profiles, 8 rows in `results/measurements_cleaned.csv`, and one image in `results/measurements_cleaned_imf_summary.csv`. The per-profile `*_segmented_metrics.csv` has SHA-256 `2ae045ed56f5aebef44018293c223ac0f580b5e5b957ddf564945cc17bb184d6`.
-
-## 3. Reproduce the six tables and the source plots
-
-Place these six full-cohort CSVs together in `release/results/`. The measurement files have one row per image. Keep the `Block` column, which identifies animals within each genotype. The posterior summaries supply the full-precision estimates used for the tables and plot annotations.
-
-```text
-measurements_cleaned_ss_summary.csv
-measurements_cleaned_imf_summary.csv
-measurements_cleaned_no_compartment_summary.csv
-hierarchical_bayes_statistics_image_summary.csv
-hierarchical_bayes_muscle_statistics_image_summary.csv
-hierarchical_bayes_muscle_no_compartment_statistics_image_summary.csv
-```
-
-```bash
-./dmd_1x/reproduce results release/results work/cohort
-```
-
-Open `work/cohort/paper_tables/Table_1.csv` through `Table_6.csv`. The six files have **10, 20, 20, 10, 16 and 8 comparisons**, respectively. Each row gives the manuscript panel, contrast direction, effect in manuscript units, 95% highest-density interval, probability of direction and annotation. For example, Table 1 / Figure 2E gives a WT minimum Feret diameter difference (TA − EOM) of **−0.0662 µm**, with a 95% interval of **[−0.0983, −0.0363] µm**.
-
-The following folders under `work/cohort/` contain 21 metric plots each. Match the `metric` and `panel` columns in the table exports to the paper.
-
-- **Figure 2 and Additional file 1** use pooled WT muscle comparisons from `figures_image_summary_no_compartment/super_violins_muscle/`.
-- **Figure 3 and Additional file 2** use WT muscle comparisons by compartment from `figures_image_summary/super_violins_muscle/`.
-- **Figures 4–5 and Additional files 3–4** use genotype comparisons from `figures_image_summary/super_violins/` and muscle comparisons within DMD from `figures_image_summary/super_violins_muscle/`.
-
-The final figure pages were assembled manually from plots, selected micrographs, scale bars, labels and edited annotations. Figure 1 illustrates the workflow and includes mixed-magnification images. The figure PDFs accompanying the study preserve these layouts.
-
-## 4. Optional Bayesian refit
-
-To estimate the effects again, start with the three `measurements_*_summary.csv` files listed above. The first command runs all 210 configured image-level models with four chains and writes posterior summaries, NetCDF traces and six tables. Allow substantial CPU time and disk space. The second command draws the plots using those new summaries.
-
-```bash
-./dmd_1x/reproduce refit release/results work/refit
-./dmd_1x/reproduce results release/results work/refitted --fits work/refit
-```
-
-A fresh Monte Carlo run can change the last digits. For the published estimates use the archived posterior summaries in step 3. For a refit, inspect `divergences`, `rhat_max`, `ess_bulk_min` and `fit_status` in its CSVs. The repository records the model choices and sampling settings for the [genotype](hierarchical_bayes_image_summary_config.yaml), [muscle by compartment](hierarchical_bayes_muscle_image_summary_config.yaml) and [pooled muscle](hierarchical_bayes_muscle_no_compartment_image_summary_config.yaml) contrasts.
-
 ## Optional napari environment
 
-The study commands above use the headless Docker target. For interactive use of napari, build the development target, which creates the separate `empanada` Conda environment from [empanada_env.yml](../.devcontainer/empanada_env.yml).
+For interactive use of napari, the development target creates the separate
+`empanada` Conda environment from [empanada_env.yml](../.devcontainer/empanada_env.yml).
+To build the image manually, run this from the repository root on the Docker host.
 
 ```bash
 docker build --target development -t mito-counter:dev .devcontainer
-```
-
-If you already use Conda locally, you can create that same GUI environment directly.
-
-```bash
-conda env create -f .devcontainer/empanada_env.yml
-conda activate empanada
 ```

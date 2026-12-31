@@ -11,12 +11,15 @@ field pixel size without rounding the pixel measurement. The cohort reader
 recomputes this value even when an older field CSV is present.
 
 The original 4-2 run used the short side of a minimum-area rectangle.
-Its raw tables and input fingerprints are retained for comparison. The corrected
-tables and paper-specific model outputs are versioned separately in
-`data/DMD_1X/results/exact_feret/`. Use the corrected set for the TEM paper.
-Keep the original segmentation protocol intact. Its checksum describes the code
-at acquisition, so a fresh end-to-end run with changed code needs a separate
-run directory. Saved label images suffice for remeasurement.
+The [article guide](../README.md#reproduce-the-dmd-rat-tem-study) explains how
+to remeasure the saved masks and use the corrected tables in the separate
+`data/DMD_1X/results/exact_feret/` package. The standard pipeline writes to
+`results/measurements/` and leaves that package alone.
+
+Keep the original segmentation protocol intact. It records the checksum of the
+inference code used for the study. A changed checksum stops segmentation even
+with `--from-reviewed-cache`. Use a separate study copy for a new run with its
+own matching protocol and review inputs.
 
 ## Inputs and execution
 

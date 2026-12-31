@@ -40,7 +40,11 @@ and localhost is separate. Export any saved decisions before rebuilding a report
 
 ## Manuscript figures
 
-The original overlay, metric plotting and Bayesian visualization scripts also live
-here. The [manuscript launcher](../README.md#reproduce-the-dmd-rat-tem-study)
-retains its own inputs and output conventions. Run standalone plotting scripts with
-their new paths, for example `python -B -m dmd_1x.visualizations.hierarchical_bayes_visualization --help`.
+Use the [article guide](../README.md#reproduce-the-dmd-rat-tem-study) for the
+revised Figures 1–4 and S1–S5. The black dots and intervals use fitted group
+values from `Violin_estimates.csv`. The brackets use contrasts from
+`Supplementary_values.csv`.
+
+The scripts under [manuscript/](manuscript/) build earlier M1 figures. The
+cohort viewer displays the measurement tables used when it was built. For the
+revised widths, use the separate study package described in the article guide.

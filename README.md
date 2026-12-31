@@ -1,16 +1,21 @@
 # mito-counter
 Count mitochondria in electron microscopy images.
 
-## Current DMD 1× analysis
-
-Run `python -B -m dmd_1x run` from the repository root in the mito-counter Dev Container.
-The [DMD guide](dmd_1x/README.md) covers the 498-field pipeline, final measurements,
-reviewed exclusions and reports. The [tests](dmd_1x/tests/) and
-[visualizations](dmd_1x/visualizations/) have separate directories.
-
 ## Papers using mito-counter
 
-- Giry, Abdelrahman et al. *Ultrastructure characterisation of extraocular myofiber mitochondria reveals distinct morphological and spatial remodeling in dystrophin-deficient condition*. Start with `./dmd_1x/reproduce build`. The [study guide](dmd_1x/README.md#reproduce-the-dmd-rat-tem-study) explains how to process a raw TEM image and regenerate Tables 1–6 and the source plots for Figures 2–5 and Additional files 1–4.
+Giry, Abdelrahman et al. *Ultrastructural characterisation of extraocular myofibre
+mitochondria reveals distinct morphological and spatial remodelling in
+dystrophin-deficient rats*.
+
+Start with the [article reproduction guide](dmd_1x/README.md#reproduce-the-dmd-rat-tem-study)
+for the 498 micrographs and 11,033 mitochondrial profiles in the revised study.
+It explains the workflow in Figure 1, maps the quantitative panels in Figures
+2–4 and S1–S5 to their tables, and shows how to replay the minimum Feret
+diameter analysis with the separate study package.
+
+For the [general DMD workflow](dmd_1x/README.md#general-dmd-workflow), see the
+[measurement pipeline](dmd_1x/pipeline/README.md), [tests](dmd_1x/tests/README.md)
+and [visualizations](dmd_1x/visualizations/README.md).
 
 ## Recut training tiles
 
