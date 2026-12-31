@@ -1,0 +1,30 @@
+{
+  "Minimum_Feret_Diameter": {
+    "sha256": "44e2b58b415469e494a034df0cbc55be69cc59c90c5c500623ddd18ef1fbe681",
+    "design": "03593af69cb123344b13705cde345ede0fa32c836c705338e3d0d8afe7222b82"
+  },
+  "Elongation": {
+    "sha256": "8706a8e72be33bfbdf696cd6971f7a72f0798ae4bb4c2dc5bc2ae1daf510e2ce",
+    "design": "4abd910a64d8a01bd9662263845c2adb5d7cf286c4cdc87c374bbd35f39f9574"
+  },
+  "Solidity": {
+    "sha256": "beed6a9e61b5aba1635b7836371ddd66e3754691ee38af183a4a2824d4424223",
+    "design": "9f1d9b488e1d09579f07a9cf3fdd461de15efa03f9635f4366da69cb24e478b9"
+  },
+  "Circularity": {
+    "sha256": "11495abc1a63d63cb370bfbfad9f1ed45a002133581928f87fe6e65270981d53",
+    "design": "409c047b2fc626aa3c3cddec42728bd92d4347a2d05ab1fa72be01d732204680"
+  },
+  "Profile_density": {
+    "sha256": "cda8bf62cdbc587044cbea67e48c3a14b1420a44237cf862a3be930a9eeb587a",
+    "design": "a63851a4349bfb7a69016cde1debe745810b80c48f025abe3b8a9b9365275b17"
+  },
+  "NND": {
+    "sha256": "cbd5d2ec05d4eef4bec4516760806353abd0961e771b0a4b9e705121b8c26778",
+    "design": "3904c10f25fab38dcfd707b9189ad481bc2094fdd320cf4e8764410cf6ae991f"
+  },
+  "Voronoi_Cell_Area": {
+    "sha256": "d053f20c778fe5157d7d445d24b011be5b9d0f62ee91e6006b3c4ea7abf72924",
+    "design": "b91aeb7309a39aeaad09135f37aa10bc7d6020b91a42ca0393d1f0f068f2014c"
+  }
+}

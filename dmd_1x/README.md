@@ -17,15 +17,15 @@ tibialis anterior (TA). The series includes 253 subsarcolemmal (SS) and
 | Goal | What you need |
 |---|---|
 | [Check a panel or contrast](#read-the-figures-and-tables) | The two CSVs accompanying the article |
-| [Replay the width analysis](#replay-the-width-analysis) | The separate `exact_feret/` package with the model inputs and saved draws. The replay runs on CPU without images |
-| [Remeasure the profiles](#remeasure-the-profiles) | The package, original measurement tables, reviewed masks and study inputs |
+| [Rebuild the two CSVs](article/README.md#replay-the-article-tables) | Seven response-scale draw files, including the corrected width fit |
+| [Replay or refit the seven models](article/README.md#replay-or-refit-the-models) | Corrected field and profile tables, plus saved chains for replay |
+| [Regenerate the figures](article/README.md#render-the-figures) | Tables for S1–S5, with measurements, example images and workflow artwork for the full main pages |
+| [Remeasure the profiles](#remeasure-the-profiles) | Original measurement tables, saved masks and study inputs |
 | [Run the general pipeline](#general-dmd-workflow) | A working study directory with the acquisition, review files and model weights |
 
-**Data and code availability.** This repository contains the measurement code,
-tests and general analysis workflows. The study inputs, the `exact_feret/`
-package and the final artwork are distributed separately. Contact the
-corresponding authors for access to the materials you need. The repository
-alone cannot refit all seven article models or rebuild the final figure pages.
+The [article workflow](article/README.md) contains the fit, replay, table
+and figure code. Contact the corresponding authors for study data, saved
+draws and artwork. These materials are distributed separately.
 
 ### Read the figures and tables
 
@@ -100,77 +100,33 @@ Each rat contributes one third of its genotype summary. Differences are
 computed within draws and describe the sampled rats. The intervals are
 pointwise, without adjustment for multiple comparisons.
 
-### Set up the study package
-
-For either replay or remeasurement, mount the study at `data/DMD_1X/` and
-extract the package so that `data/DMD_1X/results/exact_feret/model/replay.py`
-exists. Adjust the host mount paths in the [Dev Container configuration](../.devcontainer/devcontainer.json)
-before starting it. The default configuration requests a GPU for segmentation.
-Run the commands below from `/workspaces/mito-counter` as `vscode`.
-
-Verify the package first. If any checksum fails, stop and check the extraction.
-
-```bash
-bundle="$PWD/data/DMD_1X/results/exact_feret"
-(cd "$bundle" && sha256sum --check --quiet SHA256SUMS)
-```
-
 ### Replay the width analysis
 
-After [setup](#set-up-the-study-package), use Python 3.11 with the dependencies
-in `model/requirements.txt`. These commands create a temporary environment
-and a new output directory. Run the comparisons in the same shell.
+The [seven-model workflow](article/README.md#replay-or-refit-the-models)
+also supports a single outcome. For example, after [setup](article/README.md#environment),
+the following command replays the selected four chains in the separate
+`exact_feret/` package and regenerates the width draws and diagnostics.
 
 ```bash
 bundle="$PWD/data/DMD_1X/results/exact_feret"
 work=$(mktemp -d)
-echo "Replay directory $work"
-python -m venv --system-site-packages "$work/env"
-"$work/env/bin/python" -m pip install -r "$bundle/model/requirements.txt"
-"$work/env/bin/python" -Bu "$bundle/model/replay.py" "$work/width"
+python -Bu -m dmd_1x.article.models --metric Minimum_Feret_Diameter \
+  --measurements "$bundle/measurements" --chains "$bundle/model/runs" \
+  --out "$work/width"
 ```
 
-The replay uses the selected four chains to regenerate **19 width contrasts**
-and **eight group estimates**. It checks the regenerated summaries against
-the supplied results and carries forward the other six outcomes. Compare the
-two combined files against the article copies in `paper/`.
-
-```bash
-cmp "$work/width/Supplementary_values.csv" "$bundle/paper/Supplementary_values.csv"
-cmp "$work/width/Violin_estimates.csv" "$bundle/paper/Violin_estimates.csv"
-```
-
-A successful `cmp` prints nothing. For an optional new width fit, append
-`--refit` to the replay command and use a new destination such as
-`"$work/refit"`. A new Monte Carlo fit can differ numerically. Review
-`paper/diagnostics.csv` and `paper/predictive.csv` for the supplied fits.
-The package's `model/README.md` records the width sampler settings.
+Omit `--chains` for a new fit. For the complete article tables use the
+[seven draw files](article/README.md#replay-the-article-tables), including
+the corrected `Minimum_Feret_Diameter.npz` from `$work/width/draws/`.
 
 ### Remeasure the profiles
 
-After [setup](#set-up-the-study-package), check that the study directory
-contains the original `results/measurements/` and `results/inputs/` from the
-same run. Each `Processed/fields/<id>/` must contain `input.json`,
-`labels_4-2.tif` and `metrics_4-2.csv`. The scripts verify the original widths
-and write a new copy using the [minimum Feret algorithm](pipeline/README.md#profile-width)
-on the convex hull of boundary pixel centres.
-
-```bash
-bundle="$PWD/data/DMD_1X/results/exact_feret"
-stage=$(mktemp -d)
-echo "Measurement directory $stage"
-cp "$bundle/code/measure.py" "$bundle/code/exact_feret.py" "$bundle/code/tables.py" "$stage/"
-python -Bu "$stage/measure.py"
-python -Bu "$stage/tables.py"
-cmp "$stage/profiles.csv" "$bundle/comparison/profiles.csv"
-cmp "$stage/measurements/measurements_cleaned.csv" "$bundle/measurements/measurements_cleaned.csv"
-cmp "$stage/measurements/fields.csv" "$bundle/measurements/fields.csv"
-```
-
+Follow the [remeasurement guide](article/feret/README.md) to recalculate
+the minimum Feret diameter from saved masks and verify the corrected tables.
 The scripts remeasure all 16,308 saved instances and retain 11,033 eligible
 profiles from 497 fields. All 498 fields contribute to density. The exploratory
-`measurements/paired.csv` and `contrasts.csv` use EOM − TA. Use the article
-tables in `paper/` for the Bayesian contrasts with TA − EOM.
+`measurements/paired.csv` and `contrasts.csv` use EOM − TA. The article tables
+report the Bayesian contrasts with TA − EOM.
 
 ## General DMD workflow
 

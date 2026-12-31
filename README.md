@@ -7,11 +7,14 @@ Giry, Abdelrahman et al. *Ultrastructural characterisation of extraocular myofib
 mitochondria reveals distinct morphological and spatial remodelling in
 dystrophin-deficient rats*.
 
-Start with the [article reproduction guide](dmd_1x/README.md#reproduce-the-dmd-rat-tem-study)
-for the 498 micrographs and 11,033 mitochondrial profiles in the revised study.
-It explains the workflow in Figure 1, maps the quantitative panels in Figures
-2–4 and S1–S5 to their tables, and shows how to replay the minimum Feret
-diameter analysis with the separate study package.
+The [article code and commands](dmd_1x/article/README.md) cover the seven
+paired Bayesian models, the two article tables and Figures 1–4 and S1–S5.
+Use `python -B -m dmd_1x.article --help` in the project Dev Container.
+The study data, saved draws and original artwork are supplied separately.
+
+The [study guide](dmd_1x/README.md#reproduce-the-dmd-rat-tem-study) describes
+the 498 micrographs and 11,033 eligible mitochondrial profiles. It maps the
+quantitative panels to measurements, fitted group values and contrasts.
 
 For the [general DMD workflow](dmd_1x/README.md#general-dmd-workflow), see the
 [measurement pipeline](dmd_1x/pipeline/README.md), [tests](dmd_1x/tests/README.md)

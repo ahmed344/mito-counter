@@ -7,6 +7,19 @@ models/
 article/
 thesis_draft/
 
+# Only the article source belongs in Git. Leave all manuscript archives ignored.
+!/dmd_1x/article/
+/dmd_1x/article/**
+!/dmd_1x/article/requirements.txt
+!/dmd_1x/article/feret/
+!/dmd_1x/article/figures/
+!/dmd_1x/article/figures/supplement/
+!/dmd_1x/article/models/
+!/dmd_1x/article/**/*.py
+!/dmd_1x/article/**/README.md
+!/dmd_1x/article/models/METHODS.md
+!/dmd_1x/article/models/archive.json
+
 # Local outputs
 /outputs
 /output

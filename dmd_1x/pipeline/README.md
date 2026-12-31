@@ -11,10 +11,11 @@ field pixel size without rounding the pixel measurement. The cohort reader
 recomputes this value even when an older field CSV is present.
 
 The original 4-2 run used the short side of a minimum-area rectangle.
-The [article guide](../README.md#reproduce-the-dmd-rat-tem-study) explains how
-to remeasure the saved masks and use the corrected tables in the separate
-`data/DMD_1X/results/exact_feret/` package. The standard pipeline writes to
-`results/measurements/` and leaves that package alone.
+The [article remeasurement command](../article/feret/README.md) recalculates
+width from the original masks, preserves the other measurements and verifies
+the corrected tables against the optional `results/exact_feret/` reference.
+Use the [article models](../article/README.md) for the seven reported outcomes.
+The standard pipeline writes to `results/measurements/`.
 
 Keep the original segmentation protocol intact. It records the checksum of the
 inference code used for the study. A changed checksum stops segmentation even

@@ -40,11 +40,11 @@ and localhost is separate. Export any saved decisions before rebuilding a report
 
 ## Manuscript figures
 
-Use the [article guide](../README.md#reproduce-the-dmd-rat-tem-study) for the
-revised Figures 1–4 and S1–S5. The black dots and intervals use fitted group
-values from `Violin_estimates.csv`. The brackets use contrasts from
-`Supplementary_values.csv`.
+Use the [article commands](../article/README.md#render-the-figures) to rebuild
+[Figures 1–4](../article/figures/main.py) and the [supplementary forest plots](../article/figures/supplement/__main__.py).
+The black dots and intervals use fitted group values from `Violin_estimates.csv`.
+The brackets use contrasts from `Supplementary_values.csv`.
 
 The scripts under [manuscript/](manuscript/) build earlier M1 figures. The
 cohort viewer displays the measurement tables used when it was built. For the
-revised widths, use the separate study package described in the article guide.
+revised widths, use the [corrected measurements](../article/feret/README.md).
