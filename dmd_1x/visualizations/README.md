@@ -19,7 +19,7 @@ viewers when following HTTP links between reports.
 | Original cohort | `bash dmd_1x/visualizations/serve.sh --cohort 4-2` | [8767](http://127.0.0.1:8767/) |
 | Blinded pilot | `bash dmd_1x/visualizations/serve.sh --pilot` | [8766](http://127.0.0.1:8766/) |
 
-Stop a viewer with `docker stop mito-repeat-review-8772`, substituting its port.
+Stop a viewer with `docker stop mito-dmd-review-8772`, substituting its port.
 Restart after regenerating files so that the server reads the new versions.
 Use the same browser and address to resume. Browser storage for offline files
 and localhost is separate. Export any saved decisions before rebuilding a report.

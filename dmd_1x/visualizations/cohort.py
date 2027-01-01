@@ -74,7 +74,7 @@ def _verify(results, data):
     if sum(raw.values()) != diag["raw_profiles"]:
         raise ValueError("Raw profile totals disagree with diagnostics")
     if len(data["fields"]) != diag["fields"] * 3:
-        raise ValueError("Missing or repeated field views")
+        raise ValueError("Missing or duplicate field views")
     acquisitions = {
         f["field_id"]: f["compartment"] for f in data["fields"] if f["view"] == "primary"
     }
@@ -136,7 +136,7 @@ def build_report(results, destination, candidate):
         if len(masks) != diagnostics["fields"] or {int(r["field_id"]) for r in masks} != {
             int(f["field_id"]) for f in data["fields"]
         }:
-            raise ValueError("Missing or repeated fibre mask QC records")
+            raise ValueError("Missing or duplicate fibre mask QC records")
         data["qc"] = {
             "flagged": sum(m["needs_review"] == "True" for m in masks),
             "reviewed": sum(m["reviewed"] == "True" for m in masks),

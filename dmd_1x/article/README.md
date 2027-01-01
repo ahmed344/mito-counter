@@ -12,6 +12,7 @@ M3 comparisons have separate inputs and outputs.
 | [Two corrected measurement tables](#replay-or-refit-the-models) | New fits for all seven outcomes, diagnostics and the two article tables |
 | The same tables with seven archived chain files | The selected fits, posterior summaries and predictive checks without sampling again |
 | [Original masks and measurements](feret/README.md) | Corrected field and profile tables, including the field with zero profiles |
+| [Raw DM3 files in their sample folders](../pipeline/README.md#prepare-the-counting-inputs) | Inventory of 498 fields and 168 within-sample registrations for counting shared tissue once |
 | [Study images, tables and Figure 1 artwork](#render-the-figures) | Main figure pages with examples, fitted values and annotations |
 
 The study data, posterior files and original artwork are available separately

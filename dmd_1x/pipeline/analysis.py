@@ -1,4 +1,4 @@
-"""Measurement and paired analysis for the December repeat, after scale selection.
+"""Measurement and paired analysis for the study acquisition, after scale selection.
 
 All source tables are kept. Eligibility concerns *profiles*. Foreground fraction
 concerns *pixels*, including partial mitochondria on borders. Neither an omitted
@@ -130,7 +130,7 @@ def _identity(field):
 def _validate(fields, processed, candidate):
     ids = {int(f["id"]) for f in fields}
     if len(fields) != FIELD_COUNT or ids != set(range(1, FIELD_COUNT + 1)):
-        raise ValueError(f"Expected all {FIELD_COUNT} distinct repeat fields")
+        raise ValueError(f"Expected all {FIELD_COUNT} distinct fields")
     groups = {(f["group"], f["number"], f["compartment"]) for f in fields}
     if groups != set(
         product(("EOM_WT", "TA_WT", "EOM_DMD", "TA_DMD"), ("1", "2", "3"), ("SS", "IMF"))
@@ -809,9 +809,9 @@ def _components(roots, by_id, geom, processed, candidate, screened_ids=frozenset
 def analyze(
     fields, pairs, processed: Path, results: Path, candidate: str, *, screened_ids=frozenset()
 ):
-    """Process a complete, selected repeat run. Never read or write RAW images."""
+    """Process a complete run at the selected scales. Never read or write RAW images."""
     if candidate not in {"4", "4-1", "4-2", "4-8", "4-1-2-8"}:
-        raise ValueError(f"Unexpected repeat configuration {candidate!r}")
+        raise ValueError(f"Unexpected scale configuration {candidate!r}")
     if screened_ids:
         from .dataset import RESULTS
 

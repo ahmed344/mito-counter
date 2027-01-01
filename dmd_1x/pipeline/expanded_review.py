@@ -18,6 +18,8 @@ from .dataset import (
     TESTS,
     baseline_folder,
     inventory,
+    inventory_matches,
+    inventory_path,
     read_table,
     save_json,
     sha,
@@ -72,7 +74,7 @@ def compile_review():
     fields = {r["id"]: r for r in inventory()[0]}
     checks = reviewed_inputs()
     protocol = json.loads((INPUTS / "protocol.json").read_text())
-    if protocol["inventory"] != sha(SOURCE / "repeat.tsv"):
+    if not inventory_matches(sha(inventory_path(SOURCE)), protocol["inventory"]):
         raise ValueError("Unrecognized December inventory")
 
     def make(fid):
@@ -111,12 +113,18 @@ def compile_review():
     print(PACK, sha(PACK), len(selected), flush=True)
 
 
-def load_review():
-    if sha(PACK) != PACK_SHA:
+def load_review(inputs=None):
+    source = SOURCE if inputs is None else inputs
+    directory = INPUTS if inputs is None else inputs
+    path = PACK if inputs is None else inputs / PACK.name
+    if sha(path) != PACK_SHA:
         raise ValueError("Changed expanded review file. Check the original approved selection.")
-    pack = json.loads(PACK.read_text())
-    if pack["inventory"] != sha(SOURCE / "repeat.tsv") or pack["protocol"] != sha(
-        INPUTS / "protocol.json"
+    pack = json.loads(path.read_text())
+    protocol = directory / "protocol.json"
+    if (
+        not inventory_matches(sha(inventory_path(source)), pack["inventory"])
+        or pack["protocol"] != sha(protocol)
+        or sha(source / "overlaps.tsv") != json.loads(protocol.read_text())["overlaps"]
     ):
         raise ValueError("Wrong acquisition or segmentation protocol for the expanded review")
     return pack

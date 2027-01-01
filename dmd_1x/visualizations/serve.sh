@@ -65,7 +65,7 @@ else
         mount_asset "$review/$asset" "$asset"
     done
 fi
-exec docker run --detach --rm --init --pull=never --read-only --name "mito-repeat-review-$port" \
+exec docker run --detach --rm --init --pull=never --read-only --name "mito-dmd-review-$port" \
     --cap-drop=ALL --security-opt=no-new-privileges --user vscode \
     --publish "127.0.0.1:$port:$port" "${mounts[@]}" --workdir /review \
     "$image" python -B -m http.server "$port" --bind 0.0.0.0

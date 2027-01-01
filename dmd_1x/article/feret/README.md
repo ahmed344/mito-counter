@@ -11,10 +11,13 @@ Run from the repository root in the project Dev Container as `vscode`. The
 
 - `Processed/fields/0001/` through `0498/`, each with `input.json`,
   `labels_4-2.tif` and `metrics_4-2.csv`
-- `results/inputs/` with `repeat.tsv`, `overlaps.tsv`, `protocol.json` and
+- `results/inputs/` with `inventory.tsv`, `overlaps.tsv`, `protocol.json` and
   `expanded_4-2.json`
 - The complete original `results/measurements/` directory, including
   `validation.json` and `diagnostics.json`
+
+The two TSVs can be [regenerated from the DM3 files](../../pipeline/README.md#prepare-the-counting-inputs).
+The readers also accept the unmodified original inventory export.
 
 ## Run and verify
 
@@ -58,16 +61,21 @@ weights, study settings and inputs also have to match. Keep the original
 `protocol.json` unchanged, including when using the reviewed cache.
 
 From the current checkout, choose a new workspace on a volume with enough
-space for a second study. The following example restores the historical code
-and copies the weight file, raw images and five frozen input files.
+space for a second study. Use the historical inference and width calculations
+with the current input readers so that the regenerated inventory works with
+the original review. This example copies the weights, raw images and three
+frozen JSON files, then generates and verifies the two counting tables.
 
 ```bash
 legacy=$(mktemp -d)
 git archive d5bfa6accd39a779a068d53783f4ef22466254e8 | tar -x -C "$legacy"
+cp dmd_1x/pipeline/{dataset,expanded_review,segment,validate_full}.py "$legacy/dmd_1x/pipeline/"
 mkdir -p "$legacy/models" "$legacy/data/DMD_1X/results"
 cp models/MitoNet_v1.pth "$legacy/models/"
 cp -a data/DMD_1X/RAW "$legacy/data/DMD_1X/"
-cp -a data/DMD_1X/results/inputs "$legacy/data/DMD_1X/results/"
+inputs="$legacy/data/DMD_1X/results/inputs"
+python -B -m dmd_1x prepare --raw "$legacy/data/DMD_1X/RAW" --out "$inputs" --verify
+cp data/DMD_1X/results/inputs/{protocol,review_key,expanded_4-2}.json "$inputs/"
 (cd "$legacy" && python -Bu -m dmd_1x run --no-reports)
 ```
 

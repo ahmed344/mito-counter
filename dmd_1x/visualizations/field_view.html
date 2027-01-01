@@ -160,7 +160,7 @@ function navigate(){
   choice=id;data=null;selected=null;picture=null;frame=null;anchor=null;delete document.body.dataset.loaded;
   $('notice').hidden=false;$('notice').textContent='Loading image…';
   $('heading').textContent='Field '+id+' · '+fields.get(id).name;
-  $('caption').textContent='DMD 1× repeat · Downsampling '+DATA.candidate.split('-').join('× + ')+'×'+(DATA.regular?' · 20% split rule':DATA.early_filter?' · Filtered':'');
+  $('caption').textContent='DMD 1× · Downsampling '+DATA.candidate.split('-').join('× + ')+'×'+(DATA.regular?' · 20% split rule':DATA.early_filter?' · Filtered':'');
   $('profiles').replaceChildren();$('flags').hidden=true;$('detail').textContent='';$('links').textContent='';
   for(const key of ['counts','area','density','fraction'])$(key).textContent='—';
   ctx.clearRect(0,0,canvas.width,canvas.height);

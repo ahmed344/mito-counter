@@ -13,6 +13,8 @@ from PIL import Image
 import pypdfium2 as pdf
 import tifffile
 
+from dmd_1x.pipeline.dataset import inventory_path
+
 from .build import ASSETS, DEST, OLD_DOC, OLD_FIG, ROOT, digest
 from .graphs import DATA, SHORT
 from .vector import MM
@@ -57,7 +59,7 @@ def check_traces():
 
 
 def check_microscopy(rows):
-    inventory = pd.read_csv(DATA.parent/'inputs/repeat.tsv',sep='\t').set_index('id')
+    inventory = pd.read_csv(inventory_path(DATA.parent/'inputs'),sep='\t').set_index('id')
     overlap = pd.read_csv(DATA.parent/'inputs/overlaps.tsv',sep='\t').query('accept==1')
     assert len(rows)==26 and rows.field_id.nunique()==22
     assert not set(rows.field_id).intersection(set(overlap.a)|set(overlap.b))

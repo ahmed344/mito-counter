@@ -26,9 +26,12 @@ TESTS = RESULTS / "tests"
 BENCH = TESTS / "segmentation_benchmark"
 # The unfiltered masks are only for comparisons and optional cache import.
 BASELINE = TESTS / "processed/baseline"
-SOURCE = INPUTS
-if not (INPUTS / "repeat.tsv").exists():
-    SOURCE = Path(os.getenv("DMD_1X_INPUTS") or INPUTS).expanduser()
+# The frozen review references the full acquisition export. The DM3-only table
+# is its exact projection onto INVENTORY_COLUMNS. Pin BOTH digests so changing
+# even a single field in either input invalidates the historical review.
+ARCHIVED_INVENTORY = "d816aec4be80a53066895713b91c82fa1934792f6dda47858b6863b025724a8f"
+COUNTING_INVENTORY = "e29042add0e75a41b9b0cd52305fb053ecb39ef5bfa2a4f119afb3d68e659229"
+COUNTING_OVERLAPS = "7c1437cea3e9e0ab30539e37ff3ddd93ff8e36fa8f547a611b7f7cf902235da4"
 CONFIGS = {"4": (4,), "4-1": (1, 4), "4-2": (2, 4), "4-8": (4, 8), "4-1-2-8": (1, 2, 4, 8)}
 SEED = 20261222
 SIZE = 4096
@@ -69,6 +72,26 @@ def sha(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
+def inventory_path(directory):
+    """Prefer the current file, or identify the original frozen export by content."""
+    path = directory / "inventory.tsv"
+    if not path.exists():
+        for candidate in directory.glob("*.tsv"):
+            if candidate.is_file() and sha(candidate) == ARCHIVED_INVENTORY:
+                return candidate
+    return path
+
+
+def inventory_matches(actual, expected):
+    """Only the verified study projection may stand in for the archived inventory."""
+    return actual == expected or (actual == COUNTING_INVENTORY and expected == ARCHIVED_INVENTORY)
+
+
+SOURCE = INPUTS
+if os.getenv("DMD_1X_INPUTS") and not inventory_path(INPUTS).exists():
+    SOURCE = Path(os.environ["DMD_1X_INPUTS"]).expanduser()
+
+
 def baseline_folder(row):
     return BASELINE / f"{int(row['id']):04d}"
 
@@ -76,30 +99,38 @@ def baseline_folder(row):
 def snapshot():
     """Keep the corrected acquisition tables beside the run, outside the viewer."""
     manifest = json.loads((INPUTS / "protocol.json").read_text())
-    for key, name in (("inventory", "repeat.tsv"), ("overlaps", "overlaps.tsv")):
-        src, dest = SOURCE / name, INPUTS / name
-        if sha(src) != manifest[key]:
+    for key, name in (("inventory", "inventory.tsv"), ("overlaps", "overlaps.tsv")):
+        src = inventory_path(SOURCE) if key == "inventory" else SOURCE / name
+        dest = src if INPUTS == SOURCE else INPUTS / name
+        actual = sha(src)
+        expected = manifest[key]
+        matches = inventory_matches(actual, expected) if key == "inventory" else actual == expected
+        if not matches:
             raise ValueError(f"{name} changed after segmentation")
         if not dest.exists():
             tmp = dest.with_suffix(".tmp")
             shutil.copyfile(src, tmp)
             tmp.replace(dest)
-        if sha(dest) != manifest[key]:
+        if sha(dest) != actual:
             raise ValueError(f"Inconsistent run snapshot for {name}")
 
 
-def inventory():
-    fields = read_table(SOURCE / "repeat.tsv")
-    pairs = read_table(SOURCE / "overlaps.tsv")
-    raw = ROOT / "RAW"
+def inventory(*, source=None, raw=None):
+    source = SOURCE if source is None else source
+    raw = ROOT / "RAW" if raw is None else raw
+    path = inventory_path(source)
+    if not path.is_file() or not (source / "overlaps.tsv").is_file():
+        raise FileNotFoundError(f"Missing counting inputs in {source}. Run python -m dmd_1x prepare.")
+    fields = read_table(path)
+    pairs = read_table(source / "overlaps.tsv")
     names = {p.relative_to(raw).as_posix() for p in raw.rglob("*") if p.suffix.lower() == ".dm3"}
     if len(fields) != 498 or len(names) != 498 or names != {r["path"] for r in fields}:
-        raise ValueError("The live DM3 tree does not match the corrected 498-field repeat.")
-    if any((ROOT / x).is_symlink() for x in ("RAW", "Processed", "results")):
+        raise ValueError("The live DM3 tree does not match the 498-field inventory.")
+    if raw.is_symlink() or any((ROOT / x).is_symlink() for x in ("Processed", "results")):
         raise ValueError("Expected distinct SSD directories.")
     by_id = {r["id"]: r for r in fields}
     if set(by_id) != {str(i) for i in range(1, 499)} or len({r["sha256"] for r in fields}) != 498:
-        raise ValueError("Missing or repeated field in inventory")
+        raise ValueError("Missing or duplicate field in inventory")
     for r in fields:
         group, sample, comp, native, _name = Path(r["path"]).parts
         if (group.replace(" ", "_"), sample, comp, native) != (
@@ -117,7 +148,7 @@ def inventory():
     if len(strata) != 24 or min(strata.values()) < 2:
         raise ValueError(strata)
     if len(pairs) != 168 or len({(p["a"], p["b"]) for p in pairs}) != 168:
-        raise ValueError("Unexpected overlap table for repeat")
+        raise ValueError("Unexpected number of registered field pairs in this acquisition")
     for p in pairs:
         a, b = by_id[p["a"]], by_id[p["b"]]
         if (a["path"], b["path"], a["group"], a["number"], p["accept"]) != (

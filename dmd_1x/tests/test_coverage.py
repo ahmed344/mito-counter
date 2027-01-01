@@ -1,4 +1,4 @@
-"""CPU tests for the DMD repeat, independent of any private acquisitions."""
+"""CPU tests for DMD field coverage, independent of any private acquisitions."""
 
 import json
 import unittest

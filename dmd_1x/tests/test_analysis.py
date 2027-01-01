@@ -1,4 +1,4 @@
-"""CPU-only synthetic tests for the repeat measurement and paired analysis."""
+"""CPU-only synthetic tests for the DMD measurement and paired analysis."""
 
 from __future__ import annotations
 

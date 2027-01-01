@@ -1,6 +1,6 @@
 """Measure TEM texture and transitions at the boundary of each cleaned 4+2 profile.
 
-All kernel sizes are in native pixels at the single verified repeat calibration.
+All kernel sizes are in native pixels at the single verified pixel calibration.
 Use image-derived variables only. Animal and acquisition labels are for evaluation.
 """
 

@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 
 from dmd_1x.pipeline import stats_data, stats_fit
-from dmd_1x.pipeline.dataset import INPUTS, PROJECT, sha
+from dmd_1x.pipeline.dataset import INPUTS, PROJECT, inventory_matches, inventory_path, sha
 from dmd_1x.pipeline.stats_data import COMPARTMENTS, GENOTYPES, MUSCLES
 
 
@@ -114,8 +114,9 @@ def _validate_cohort(cohort, hashes):
     if (not cohort["ok"] or cohort["config"] != "4-2" or cohort["fields"] != 498
             or sorted(cohort["paired_rats"]) != rats or cohort["missing_pairs"]):
         raise ValueError("Unexpected M1 cohort or incomplete rat pairing")
-    inventory = INPUTS / "repeat.tsv"
-    if hashes[str(inventory.relative_to(PROJECT))] != json.loads((INPUTS / "protocol.json").read_text())["inventory"]:
+    inventory = inventory_path(INPUTS)
+    expected_hash = json.loads((INPUTS / "protocol.json").read_text())["inventory"]
+    if not inventory_matches(hashes[str(inventory.relative_to(PROJECT))], expected_hash):
         raise ValueError("Corrected field inventory hash changed")
     expected = {}
     for row in pd.read_csv(inventory, sep="\t").itertuples():
@@ -224,7 +225,7 @@ def verify() -> dict:
     if source != manifest["source"] or baseline != manifest["jobs"]:
         raise ValueError("M1 measurements, software, environment or fit grid changed")
     hashes = dict(source["hashes"])
-    for file in (path, table, INPUTS / "protocol.json", INPUTS / "repeat.tsv"):
+    for file in (path, table, INPUTS / "protocol.json", inventory_path(INPUTS)):
         hashes[str(file.relative_to(PROJECT))] = sha(file)
     _frame.cache_clear()
     _validate_cohort(manifest["cohort"], hashes)

@@ -1,6 +1,47 @@
 # DMD 1× pipeline
 
-This workflow uses the corrected SS and IMF folders for this acquisition. The 498 fields come from three WT and three DMD rats. Matching TA and EOM numbers within genotype identify a pair. This mapping applies only to the December repeat.
+The 498 fields come from three WT and three DMD rats. Use the corrected SS
+and IMF folders. Matching TA and EOM numbers within genotype identify a pair
+for statistical analysis. Each muscle is registered separately.
+
+## Prepare the counting inputs
+
+Run from the repository root in the project Dev Container. The command needs
+only the raw DM3 files. Preserve the folder names, for example
+`RAW/TA WT/S1/SS/ME DATA/<image>.dm3`. Use a new output directory. To
+verify an existing study without writing to it, run
+
+```bash
+work=$(mktemp -d)
+python -B -m dmd_1x prepare --raw data/DMD_1X/RAW --out "$work/inputs" --verify
+```
+
+For a fresh study, omit `--out` to create `data/DMD_1X/results/inputs/`.
+The command refuses an existing destination. It uses four CPU workers by
+default (`--workers`) and about 2 GiB of temporary disk space. It publishes
+both files together after processing and removes the temporary frames.
+
+- [inventory.py](inventory.py) orders the fields by acquisition time and
+  saves `inventory.tsv` with 14 columns covering field identity, relative path,
+  sample, compartment, calibration, microscope position and image checksums.
+- [registration.py](registration.py) partitions fields by muscle, genotype
+  and sample number **before** checking distances or matching images.
+  SS and IMF fields in one sample can share tissue. For fields within 16 µm,
+  it matches RootSIFT features, fits an affine transform and checks local
+  patch correlations. Only accepted registrations go into `overlaps.tsv`.
+  [coverage.py](coverage.py) uses these transforms to assign shared area and
+  profiles once.
+
+`--verify` checks the complete tables against the article checksums and
+checks the 498 fields and 168 registrations against the RAW tree. The
+reference run used RosettaSciIO 0.12.0 and OpenCV 4.13.0. The inventory
+contains the counting columns from the original export. The readers also
+recognise the unchanged full export by its checksum.
+
+For segmentation, place the separately supplied `protocol.json`,
+`review_key.json` and `expanded_4-2.json` beside the two tables.
+See [regeneration from raw images](../article/feret/README.md#optional-regeneration-from-raw-images)
+for the code and weights used in the original run.
 
 ## Profile width
 
@@ -30,7 +71,7 @@ run checks the MitoNet weights, study settings, CUDA environment and source code
 against the recorded protocol before using the segmentation cache.
 
 - `data/DMD_1X/RAW/` contains the corrected 498-field DM3 acquisition. The workflow never writes there.
-- `data/DMD_1X/results/inputs/` contains `repeat.tsv`, `overlaps.tsv`, `protocol.json`,
+- `data/DMD_1X/results/inputs/` contains `inventory.tsv`, `overlaps.tsv`, `protocol.json`,
   `review_key.json` and `expanded_4-2.json`. Keep them together. The standard run
   does not need the pilot images or earlier comparison tables.
 - `models/MitoNet_v1.pth` and [mitonet_study.yaml](../mitonet_study.yaml) supply
@@ -72,7 +113,7 @@ Recheck the main and retained extra pieces for size, border contact, fibre locat
 and ownership. A retained piece can contribute area without meeting the counting
 criteria. Recalculate foreground, owner support and all spatial measurements.
 
-The December repeat retained 123 of 11,488 extras. The primary count includes
+The study acquisition retained 123 of 11,488 extras. The primary count includes
 7,660 previously eligible profiles, 3,314 newly eligible main pieces and 59
 eligible extras. The expanded screen did not assess the new profiles. The review
 flags 17 newly eligible main pieces surrounded by a different label. The enclosure

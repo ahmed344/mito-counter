@@ -10,6 +10,21 @@ The suite uses synthetic fields and the local acquisition inventory. Browser tes
 use Playwright and Chromium when available. Set `DMD_COHORT_BROWSER_TEST=1` to
 include browser checks of the cohort charts and downloads.
 
+## Verify the article counts
+
+With the original `RAW/` tree, reviewed masks in `Processed/fields/` and
+`results/exact_feret/measurements/`, run the optional integration test.
+
+```bash
+DMD_1X_COUNT_STUDY="$PWD/data/DMD_1X" python -B -m unittest dmd_1x.tests.test_prepare.ArticleCountTest
+```
+
+The test [regenerates both TSVs](../pipeline/README.md#prepare-the-counting-inputs)
+from DM3s in a temporary directory, verifies their checksums and recounts the
+saved masks. It checks 354 registered regions, 16,308 profiles before exclusions,
+11,033 primary profiles and byte equality of the seven measurement tables.
+It does not run segmentation or write to the study directory.
+
 ## Optional scale comparison
 
 The [main run](../README.md) already has a selected protocol. These commands
@@ -23,7 +38,7 @@ python -B -m dmd_1x.tests.comparisons review
 - **pilot** checks the acquisition inventory, runs each required scale once, writes all masks, measurements and fibre estimates, then builds the pilot report. It reuses cached labels with the same study protocol. The shared model, conversion code, input inventory and registration hashes are recorded in `protocol.json`. Use a separate run directory for changed models, preprocessing or experimental protocols.
 - **review** only rebuilds the report and comparison tables from existing pilot results. Export judgements before rebuilding. A changed review ID intentionally prevents applying old decisions to a different queue or set of outlines.
 
-For the first pilot, set `DMD_1X_INPUTS` to the directory containing `repeat.tsv`
+For the first pilot, set `DMD_1X_INPUTS` to the directory containing `inventory.tsv`
 and `overlaps.tsv` if they are outside `data/DMD_1X/results/inputs/`. Once the
 pilot saves the input snapshot, it takes precedence over `DMD_1X_INPUTS`.
 The pilot also saves the protocol and review key there. Preserve the frozen inputs
@@ -68,7 +83,7 @@ counts as connected. The single-scale decoder assigns pixels to predicted centre
 Distinct islands can share a centre. Fusion can also cut a connected outline when
 another label overwrites pixels. The foreground area measurement includes both kinds.
 
-In the December repeat, 4,634 labels are disconnected. Of the 3,216 excluded solely
+In the study acquisition, 4,634 labels are disconnected. Of the 3,216 excluded solely
 for this reason, 2,949 already have islands in the selected single-scale mask and
 267 first become disconnected during fusion. The viewer highlights the largest
 piece in green and the others in orange. Choose an ID to zoom in, or press O to
@@ -134,4 +149,4 @@ Run both screen commands before rebuilding the viewer. Under
 and the viewer records its inputs in `screen_run.json`. Keep the original
 `screen.csv` and `review_run.json` for reconstruction of the frozen decisions.
 
-Blinded sheets are in `results/visualizations/comparisons/triage/4-2/sheets/`. Coded keys and features live under `results/tests/false_positive_screen/4-2/`. The two independent output directories are `conservative/` and `expanded/`. The `triage*_a.txt` and `triage*_b.txt` files contain provisional AI readings in row-major order by sheet. They apply only to this December repeat. The run verifies hashes of the source tables, field inputs, crop manifest and ordered sample keys. If any change, inspect the discrepancy and obtain new readings for changed material before reusing a decision. A separate review version protects browser exports.
+Blinded sheets are in `results/visualizations/comparisons/triage/4-2/sheets/`. Coded keys and features live under `results/tests/false_positive_screen/4-2/`. The two independent output directories are `conservative/` and `expanded/`. The `triage*_a.txt` and `triage*_b.txt` files contain provisional AI readings in row-major order by sheet. They apply only to this acquisition. The run verifies hashes of the source tables, field inputs, crop manifest and ordered sample keys. If any change, inspect the discrepancy and obtain new readings for changed material before reusing a decision. A separate review version protects browser exports.

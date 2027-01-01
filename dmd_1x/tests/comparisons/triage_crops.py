@@ -1,4 +1,4 @@
-"""Generate review crops from the repeat's FOVs and a blinded, scale-enriched sample."""
+"""Generate review crops from the study fields and a blinded, scale-enriched sample."""
 
 from concurrent.futures import ThreadPoolExecutor
 

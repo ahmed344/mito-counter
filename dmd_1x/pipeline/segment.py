@@ -26,6 +26,8 @@ from .dataset import (
     SOURCE,
     baseline_folder,
     inventory,
+    inventory_matches,
+    inventory_path,
     pilot,
     raw_plane,
     save_json,
@@ -128,7 +130,7 @@ def run(candidate=None, limit=None, *, from_cache=False):
         "shared_code": sha(PROJECT / "mitonet_infenence.py"),
         "conversion": sha(HERE.parent / "dm3_to_tiff.py"),
         "illumination": sha(PROJECT / "tiff_background_correct.py"),
-        "inventory": sha(SOURCE / "repeat.tsv"),
+        "inventory": sha(inventory_path(SOURCE)),
         "overlaps": sha(SOURCE / "overlaps.tsv"),
         "torch": str(torch.__version__),
         "empanada": importlib.metadata.version("empanada-dl"),
@@ -137,8 +139,12 @@ def run(candidate=None, limit=None, *, from_cache=False):
         "protocol": 1,
     }
     settings = INPUTS / "protocol.json"
-    if settings.exists() and json.loads(settings.read_text()) != fingerprint:
-        raise ValueError("The environment or inputs changed. Use a new run directory.")
+    if settings.exists():
+        recorded = json.loads(settings.read_text())
+        if inventory_matches(fingerprint["inventory"], recorded["inventory"]):
+            recorded["inventory"] = fingerprint["inventory"]
+        if recorded != fingerprint:
+            raise ValueError("The environment or inputs changed. Use a new run directory.")
     if candidate == early_filter.CONFIG:
         # An empty output directory triggers fresh segmentation by default.
         # Delay loading the engine until the first field actually needs inference.

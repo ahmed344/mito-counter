@@ -1,4 +1,4 @@
-# Screening muscle-like detections in the December repeat
+# Screening muscle-like detections in the study acquisition
 
 This exploratory analysis starts with 7,953 eligible primary profiles across 498 fields in the 4× + 2× run. One field has no eligible profiles. Every original measurement and mask remains available. The screen does not address missed mitochondria, excluded profiles or segmentation splits and mergers in general.
 

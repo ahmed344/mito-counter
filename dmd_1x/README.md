@@ -21,6 +21,7 @@ tibialis anterior (TA). The series includes 253 subsarcolemmal (SS) and
 | [Replay or refit the seven models](article/README.md#replay-or-refit-the-models) | Corrected field and profile tables, plus saved chains for replay |
 | [Regenerate the figures](article/README.md#render-the-figures) | Tables for S1–S5, with measurements, example images and workflow artwork for the full main pages |
 | [Remeasure the profiles](#remeasure-the-profiles) | Original measurement tables, saved masks and study inputs |
+| [Build the inventory and overlap table](pipeline/README.md#prepare-the-counting-inputs) | Raw DM3 files in the original sample folders |
 | [Run the general pipeline](#general-dmd-workflow) | A working study directory with the acquisition, review files and model weights |
 
 The [article workflow](article/README.md) contains the fit, replay, table
@@ -160,8 +161,7 @@ See the [pipeline guide](pipeline/README.md) for inputs and measurement definiti
 | Fit the M1 comparison models and draw annotated superplots | `python -Bu -m dmd_1x stats` |
 | Run the automated tests | `python -B -m unittest discover -s dmd_1x/tests -t .` |
 
-Use `--no-reports` with `run` or `clean` to skip rendering. The earlier command
-`python -B -m dmd_1x.repeat regular` still calls `clean`.
+Use `--no-reports` with `run` or `clean` to skip rendering.
 
 ## Where to find the standard pipeline results
 

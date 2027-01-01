@@ -1,4 +1,4 @@
-"""Clean the fused repeat masks before saving or measuring the new instances."""
+"""Clean the fused masks before saving or measuring the new instances."""
 
 import json
 import shutil

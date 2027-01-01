@@ -1,4 +1,4 @@
-"""Read-only cross-checks for completed DMD repeat tables, without images or models."""
+"""Read-only cross-checks for completed DMD measurement tables, without images or models."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ import numpy as np
 from scipy.stats import t
 
 from .coverage import geometry
-from .dataset import CONFIGS, RESULTS
+from .dataset import CONFIGS, RESULTS, inventory_path
 
 VIEWS = ("primary", "sensitivity", "pooled")
 RATS = {f"{g}_S{n}" for g in ("WT", "DMD") for n in (1, 2, 3)}
@@ -238,7 +238,7 @@ def validate(results, candidate, *, folder=None, size=4096, n_fields=498, n_pair
     snapshot = results / "inputs"
     if folder is None:
         folder = results / "measurements"
-    inventory = read(snapshot / "repeat.tsv")
+    inventory = read(inventory_path(snapshot))
     links = read(snapshot / "overlaps.tsv")
     geom = geometry(inventory, links)
     require(set(geom) == set(range(1, n_fields + 1)), "incomplete field IDs")
@@ -259,7 +259,7 @@ def validate(results, candidate, *, folder=None, size=4096, n_fields=498, n_pair
     if folder in (results / "measurements", results / "intermediate/filtered"):
         from .expanded_review import PACK_SHA, excluded, load_review
 
-        review = load_review()
+        review = load_review(snapshot)
         diagnostics = json.loads((folder / "diagnostics.json").read_text())
         info = diagnostics["early_filter"]
         require(

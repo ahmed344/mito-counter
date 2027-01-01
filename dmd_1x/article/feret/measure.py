@@ -19,7 +19,7 @@ from scipy.spatial import ConvexHull
 
 from dmd_1x.pipeline.analysis import FIELD_COUNT, SHAPE
 from dmd_1x.pipeline.dataset import read_table, sha, write_table
-from dmd_1x.pipeline.expanded_review import PACK_SHA, excluded
+from dmd_1x.pipeline.expanded_review import excluded, load_review
 from dmd_1x.pipeline.validate_full import require
 from minimum_feret import compute_minimum_feret_diameter
 
@@ -174,18 +174,7 @@ def compare(study, out, workers):
 
 def check_inputs(study):
     """Bind the reviewer decisions to the selected study, even outside the default mount."""
-    inputs = study / "results/inputs"
-    pack = inputs / "expanded_4-2.json"
-    require(sha(pack) == PACK_SHA, "review file")
-    review = json.loads(pack.read_text())
-    protocol = inputs / "protocol.json"
-    require(sha(protocol) == review["protocol"], "segmentation protocol")
-    require(sha(inputs / "repeat.tsv") == review["inventory"], "inventory")
-    require(
-        sha(inputs / "overlaps.tsv") == json.loads(protocol.read_text())["overlaps"],
-        "geometry",
-    )
-    return excluded(review)
+    return excluded(load_review(study / "results/inputs"))
 
 
 def verify(out, reference):

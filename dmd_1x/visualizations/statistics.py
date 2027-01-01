@@ -1,4 +1,4 @@
-"""Rebuild DMD Bayesian figures from one repeat fit or a complete comparison group.
+"""Rebuild DMD Bayesian figures from a single fit or a complete comparison group.
 
 The worker supplies the measurements, fit row and trace. No study configuration,
 archived estimates or default output paths participate in rendering.
@@ -311,7 +311,7 @@ def _diagnostic_renderer():
     from dmd_1x import hierarchical_bayes_metrics as hb
 
     chart = hb.load_module_from_path(
-        "dmd_repeat_diagnostics", hb.C3_DIR / "hierarchical_bayes_visualization.py"
+        "dmd_1x_diagnostics", hb.C3_DIR / "hierarchical_bayes_visualization.py"
     )
     chart.fit_title = _title
     chart.metric_axis_label = _axis_label

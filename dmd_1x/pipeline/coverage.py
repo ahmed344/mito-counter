@@ -1,4 +1,4 @@
-"""DMD repeat fibre masks and field ownership in registered coordinates.
+"""DMD fibre masks and field ownership in registered coordinates.
 
 Pairwise transforms map field A to field B in 1024² images. All public point APIs
 use zero-based pixel centres (x = column, y = row) at the native resolution.
@@ -155,7 +155,7 @@ def _fit_component(members, edges):
 
 
 def geometry(fields, pairs):
-    """Build per-field transforms from the corrected repeat and overlap tables.
+    """Build per-field transforms from the field inventory and overlap tables.
 
     Keys are integer acquisition IDs. Each 'matrix' maps local to common
     native coordinates, 'inverse' maps back. 'fit_error_px' is the largest
@@ -168,7 +168,7 @@ def geometry(fields, pairs):
     for row in fields:
         i = int(row["id"])
         if i in by_id:
-            raise ValueError(f"Duplicate repeat field {i}")
+            raise ValueError(f"Duplicate field {i}")
         if row["compartment"] not in {"SS", "IMF"}:
             raise ValueError(f"Unknown compartment for field {i}")
         by_id[i] = row
@@ -181,7 +181,7 @@ def geometry(fields, pairs):
         if any(by_id[a].get(k) != by_id[b].get(k) for k in ("group", "number")):
             raise ValueError(f"Registration crosses sample boundary: {a}, {b}")
         if b in adjacency[a]:
-            raise ValueError(f"Repeated field registration: {a}, {b}")
+            raise ValueError(f"Duplicate field registration: {a}, {b}")
         m = np.eye(3)
         m[:2] = np.array(row["affine"].split(","), dtype=float).reshape(2, 3)
         if not np.isfinite(m).all() or abs(np.linalg.det(m)) < 1e-10:
